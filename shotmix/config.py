@@ -1,0 +1,11 @@
+# ESPN labels seasons by the year they end: 2027 = the 2026-27 season
+CURRENT_SEASON = 2027
+SEASONS = list(range(CURRENT_SEASON - 5, CURRENT_SEASON + 1))  # current + prior 5
+
+MIN_MINUTES_TEAM = 60     # team pages list players with at least this many on-court minutes
+MIN_MINUTES_LEAGUE = 300  # Players tab only lists player-team stints above this
+SMALL_SAMPLE_FGA = 150    # on or off splits with fewer team FGA than this are flagged as noisy
+
+
+def season_label(season: int) -> str:
+    return f"{season - 1}-{str(season)[-2:]}"

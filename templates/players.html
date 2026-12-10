@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import season_picker, impact_cell %}
+{% block title %}Players {{ season_label(season) }} — NBA Shot Mix{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Players</h1>
+    <div class="sub">{{ season_label(season) }} regular season · {{ MIN_MINUTES_LEAGUE }}+ minutes with a team · how each player shifts his team's 2s/3s mix</div>
+  </div>
+  {{ season_picker(seasons, season, '/players/') }}
+</div>
+
+<div class="filters">
+  <input type="search" class="filter-input" data-filter-table="players" placeholder="Filter by player or team…">
+  <label class="muted"><input type="checkbox" data-hide-small="players" checked> Hide small samples</label>
+</div>
+<p class="hint">Shares are the team's 2s share of FGA / FGM with the player on vs off the floor. Impact = With − Without in percentage points (<span class="t-2">+ more 2s</span>, <span class="t-3">− more 3s</span>). Sorted by minutes; click a column to sort.</p>
+
+<div class="table-wrap">
+<table class="stat-table sortable" data-table="players">
+  <thead>
+    <tr>
+      <th class="sticky-col" data-sort="text">Player</th>
+      <th data-sort="text">Team</th>
+      <th data-sort="num">GP</th>
+      <th data-sort="num">MPG</th>
+      <th data-sort="num" class="q-start">FGA 2s: with</th>
+      <th data-sort="num">without</th>
+      <th data-sort="num" class="imp-col">FGA impact</th>
+      <th data-sort="num" class="q-start">FGM 2s: with</th>
+      <th data-sort="num">without</th>
+      <th data-sort="num" class="imp-col">FGM impact</th>
+      <th data-sort="num" class="q-start" title="His own field-goal attempts that are 2s">Own FGA: 2s</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for p in players %}
+    <tr id="p{{ p.id }}" data-small="{{ 1 if p.small else 0 }}" class="{{ 'faded' if p.small }}">
+      <td class="sticky-col">{{ p.name }}</td>
+      <td><a href="{{ base }}/teams/{{ p.team.abbr }}/{{ season_path(season) }}">{{ p.team.abbr }}</a></td>
+      <td>{{ p.gp }}</td>
+      <td>{{ '%.1f'|format(p.mpg) }}</td>
+      <td class="q-start" data-v="{{ p.on.fga2 }}">{{ p.on.fga2|pct1 }}</td>
+      <td data-v="{{ p.off.fga2 }}">{{ p.off.fga2|pct1 }}</td>
+      {{ impact_cell(p.imp_fga, p.small, p.name ~ ' FGA impact') }}
+      <td class="q-start" data-v="{{ p.on.fgm2 }}">{{ p.on.fgm2|pct1 }}</td>
+      <td data-v="{{ p.off.fgm2 }}">{{ p.off.fgm2|pct1 }}</td>
+      {{ impact_cell(p.imp_fgm, p.small, p.name ~ ' FGM impact') }}
+      <td class="q-start" data-v="{{ p.own_fga2 or 0 }}">{{ p.own_fga2|pct0 if p.own_fga2 is not none else '–' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

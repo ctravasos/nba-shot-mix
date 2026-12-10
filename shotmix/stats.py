@@ -1,0 +1,111 @@
+"""Shot-mix aggregations: team 2s/3s shares, and each player's on/off split and impact.
+
+For a player P on team T (regular season, that team only):
+  with    = T's field goals while P is on the floor
+  without = T's field goals while P is off the floor (team total minus "with")
+  2s share of FGA = 2PA / FGA,   2s share of FGM = 2PM / FGM
+  impact  = with − without, in percentage points of 2s share. Positive = T leans more on 2s
+            with P on the floor; negative = more on 3s.
+"""
+import functools
+
+import pandas as pd
+
+from .config import MIN_MINUTES_LEAGUE, MIN_MINUTES_TEAM, SEASONS, SMALL_SAMPLE_FGA
+from .data import PROCESSED
+
+# ESPN scoreboard abbreviations that differ from the box-score ones
+ABBR = {"GSW": "GS", "NOP": "NO", "NYK": "NY", "SAS": "SA", "UTAH": "UTA", "WSH": "WAS"}
+
+
+def share(two: float, three: float) -> float | None:
+    total = two + three
+    return two / total if total else None
+
+
+def available_seasons() -> list[int]:
+    return [s for s in SEASONS if (PROCESSED / f"onoff_{s}.parquet").exists()]
+
+
+@functools.cache
+def load(season: int):
+    onoff = pd.read_parquet(PROCESSED / f"onoff_{season}.parquet")
+    totals = pd.read_parquet(PROCESSED / f"team_totals_{season}.parquet")
+    players = pd.read_parquet(PROCESSED / f"players_{season}.parquet")
+    teams = pd.read_parquet(PROCESSED / f"teams_{season}.parquet").rename(columns={"team_abbreviation": "abbr"})
+    return onoff, totals, players, teams
+
+
+def _team_info(t) -> dict:
+    return {"id": int(t.team_id), "abbr": t.abbr, "name": t.team_display_name,
+            "color": f"#{t.team_color}" if t.team_color else None, "logo": t.team_logo}
+
+
+def _split(fga2, fga3, fgm2, fgm3) -> dict:
+    return {"fga": fga2 + fga3, "fgm": fgm2 + fgm3, "fga2": share(fga2, fga3), "fgm2": share(fgm2, fgm3),
+            "p2": fgm2 / fga2 if fga2 else None, "p3": fgm3 / fga3 if fga3 else None}
+
+
+@functools.cache
+def teams_table(season: int) -> list[dict]:
+    """One row per team: its season shot mix, ranked."""
+    _, totals, _, teams = load(season)
+    rows = []
+    for t in teams.merge(totals, on="team_id").itertuples():
+        rows.append({**_team_info(t), "games": int(t.games),
+                     **_split(t.fga2, t.fga3, t.fgm2, t.fgm3),
+                     "fga_pg": (t.fga2 + t.fga3) / t.games, "fga3_pg": t.fga3 / t.games})
+    rows.sort(key=lambda r: r["name"])
+    return rows
+
+
+def _impact(row, team) -> dict:
+    """Player row (on-court sums) + team totals -> with / without / impact."""
+    on = _split(row.fga2, row.fga3, row.fgm2, row.fgm3)
+    off = _split(team.fga2 - row.fga2, team.fga3 - row.fga3, team.fgm2 - row.fgm2, team.fgm3 - row.fgm3)
+    diff = lambda k: on[k] - off[k] if on[k] is not None and off[k] is not None else None
+    return {"on": on, "off": off, "imp_fga": diff("fga2"), "imp_fgm": diff("fgm2"),
+            "small": min(on["fga"], off["fga"]) < SMALL_SAMPLE_FGA}
+
+
+@functools.cache
+def player_rows(season: int) -> list[dict]:
+    """Every player-team stint with its on/off split, impact and the player's own shot mix."""
+    onoff, totals, players, teams = load(season)
+    team_tot = totals.set_index("team_id")
+    info = players.set_index(["team_id", "player_id"])
+    team_by_id = {int(t.team_id): _team_info(t) for t in teams.itertuples()}
+    rows = []
+    for r in onoff.itertuples():
+        if r.team_id not in team_tot.index or (r.team_id, r.player_id) not in info.index:
+            continue
+        p = info.loc[(r.team_id, r.player_id)]
+        team = team_tot.loc[r.team_id]
+        own2a = p.fga_own - p.fg3a_own
+        rows.append({
+            "id": int(r.player_id), "name": p["name"], "pos": p.pos, "headshot": p.headshot,
+            "team": team_by_id[int(r.team_id)], "gp": int(r.gp), "min": r.secs / 60,
+            "mpg": r.secs / 60 / r.gp if r.gp else 0,
+            "on_share": r.secs / (team.games * 48 * 60),  # share of team minutes (ignores OT)
+            "own_fga": int(p.fga_own), "own_fga2": share(own2a, p.fg3a_own),
+            **_impact(r, team),
+        })
+    return rows
+
+
+def team_page(season: int, abbr: str) -> dict:
+    team = next(t for t in teams_table(season) if t["abbr"] == abbr)
+    rows = [r for r in player_rows(season) if r["team"]["abbr"] == abbr and r["min"] >= MIN_MINUTES_TEAM]
+    rows.sort(key=lambda r: -r["min"])
+    return {**team, "players": rows}
+
+
+def league_players(season: int) -> list[dict]:
+    return sorted((r for r in player_rows(season) if r["min"] >= MIN_MINUTES_LEAGUE), key=lambda r: -r["min"])
+
+
+def leaders(season: int, n: int = 8) -> dict:
+    """Biggest pushes toward 2s and toward 3s (FGA share), reliable samples only."""
+    pool = [r for r in league_players(season) if not r["small"] and r["imp_fga"] is not None]
+    pool.sort(key=lambda r: r["imp_fga"])
+    return {"threes": pool[:n], "twos": pool[::-1][:n]}

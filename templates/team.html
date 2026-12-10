@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import season_picker, mix_bar, impact_cell %}
+{% block title %}{{ t.name }} {{ season_label(season) }} — NBA Shot Mix{% endblock %}
+{% block content %}
+<div class="page-header" style="--team-c: {{ t.color or 'var(--surface)' }}">
+  {% if t.logo %}<img class="team-logo" src="{{ t.logo }}" alt="">{% endif %}
+  <div>
+    <h1>{{ t.name }}</h1>
+    <div class="sub">{{ season_label(season) }} regular season · {{ t.games }} games · {{ t.fga }} FGA</div>
+  </div>
+  {{ season_picker(seasons, season, '/teams/' ~ t.abbr ~ '/') }}
+</div>
+
+<div class="tiles">
+  <div class="tile">
+    <div class="tile-label">FGA that are 2s</div>
+    <div class="tile-value">{{ t.fga2|pct1 }}</div>
+    <div class="tile-sub">league {{ league.fga2|pct1 }} · rank {{ t.rank_fga }} of {{ n_teams }} (most 2s = 1)</div>
+    {{ mix_bar(t.fga2, 'Team FGA') }}
+  </div>
+  <div class="tile">
+    <div class="tile-label">FGM that are 2s</div>
+    <div class="tile-value">{{ t.fgm2|pct1 }}</div>
+    <div class="tile-sub">league {{ league.fgm2|pct1 }} · rank {{ t.rank_fgm }} of {{ n_teams }}</div>
+    {{ mix_bar(t.fgm2, 'Team FGM') }}
+  </div>
+  <div class="tile">
+    <div class="tile-label">2P% · 3P%</div>
+    <div class="tile-value">{{ t.p2|pct1 }} · {{ t.p3|pct1 }}</div>
+    <div class="tile-sub">{{ '%.1f'|format(t.fga_pg) }} FGA/G · {{ '%.1f'|format(t.fga3_pg) }} 3PA/G</div>
+  </div>
+</div>
+
+<h2>How each player changes the mix</h2>
+<p class="hint"><b>With</b> = the team's 2s share while he's on the floor; <b>Without</b> = while he's off.
+  <b>Impact</b> = With − Without, in percentage points: <span class="t-2">positive = more 2s</span>, <span class="t-3">negative = more 3s</span>.
+  Faded rows have under {{ SMALL_SAMPLE_FGA }} team FGA on or off, so treat them as noise. Click a column to sort.</p>
+
+<div class="filters">
+  <div class="pill-group toggle" data-toggle="basis">
+    <button class="pill active" data-show="fga">Attempts (FGA)</button>
+    <button class="pill" data-show="fgm">Makes (FGM)</button>
+  </div>
+  <span class="legend"><i class="sw sw-2"></i>2s <i class="sw sw-3"></i>3s</span>
+</div>
+
+{% for basis, label in (('fga', 'FGA'), ('fgm', 'FGM')) %}
+<div class="table-wrap" data-panel="basis" data-name="{{ basis }}" {{ 'hidden' if basis != 'fga' }}>
+<table class="stat-table sortable onoff">
+  <thead>
+    <tr>
+      <th class="sticky-col" data-sort="text">Player</th>
+      <th data-sort="num">GP</th>
+      <th data-sort="num" title="Minutes per game with this team">MPG</th>
+      <th data-sort="num" title="Share of team minutes he's on the floor">On %</th>
+      <th data-sort="num" class="mix-col">With him: {{ label }} 2s share</th>
+      <th data-sort="num" class="mix-col">Without him</th>
+      <th data-sort="num" class="imp-col">Impact (pts)</th>
+      <th data-sort="num" title="His own field-goal attempts that are 2s">His own FGA: 2s</th>
+    </tr>
+    <tr class="team-row">
+      <td class="sticky-col"><b>Team</b></td>
+      <td>{{ t.games }}</td><td></td><td></td>
+      <td class="mix-col">{{ mix_bar(t[basis ~ '2'], 'Team ' ~ label) }}</td>
+      <td></td><td></td><td></td>
+    </tr>
+  </thead>
+  <tbody>
+  {% for p in t.players %}
+    <tr class="{{ 'faded' if p.small }}">
+      <td class="sticky-col player-cell"><a href="{{ base }}/players/{{ season_path(season) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }} · {{ p.min|round|int }} min</span></td>
+      <td>{{ p.gp }}</td>
+      <td>{{ '%.1f'|format(p.mpg) }}</td>
+      <td data-v="{{ p.on_share }}">{{ p.on_share|pct0 }}</td>
+      <td class="mix-col" data-v="{{ p.on[basis ~ '2'] }}">{{ mix_bar(p.on[basis ~ '2'], 'With ' ~ p.name) }}</td>
+      <td class="mix-col" data-v="{{ p.off[basis ~ '2'] }}">{{ mix_bar(p.off[basis ~ '2'], 'Without ' ~ p.name) }}</td>
+      {{ impact_cell(p['imp_' ~ basis], p.small, p.name ~ ' ' ~ label ~ ' impact') }}
+      <td data-v="{{ p.own_fga2 or 0 }}">{% if p.own_fga2 is not none %}{{ p.own_fga2|pct0 }} <span class="muted">of {{ p.own_fga }}</span>{% else %}–{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endfor %}
+<p class="hint notes">Players with at least {{ MIN_MINUTES_TEAM }} minutes for this team. Traded players show only their time with this team.
+  Impact on makes mixes in shooting luck: if the team's 3s drop more often with him on the floor, its FGM share of 2s falls even if the attempt mix doesn't change.</p>
+{% endblock %}

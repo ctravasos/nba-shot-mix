@@ -1,0 +1,78 @@
+// Toggles (FGA / FGM), table sorting, text / small-sample filters, hover tooltips.
+
+document.querySelectorAll(".toggle").forEach((group) => {
+  const name = group.dataset.toggle;
+  group.querySelectorAll("button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      group.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(`[data-panel="${name}"]`).forEach((panel) => {
+        panel.hidden = panel.dataset.name !== btn.dataset.show;
+      });
+    });
+  });
+});
+
+document.querySelectorAll("table.sortable").forEach((table) => {
+  table.querySelectorAll("th[data-sort]").forEach((th) => {
+    th.addEventListener("click", () => {
+      const idx = [...th.parentNode.children].indexOf(th);
+      const numeric = th.dataset.sort === "num";
+      const desc = !th.classList.contains("sorted-desc");  // first click sorts high -> low
+      table.querySelectorAll("th").forEach((h) => h.classList.remove("sorted-asc", "sorted-desc"));
+      th.classList.add(desc ? "sorted-desc" : "sorted-asc");
+      const body = table.tBodies[0];
+      const value = (row) => {
+        const cell = row.children[idx];
+        if (!numeric) return cell.textContent.trim().toLowerCase();
+        const v = parseFloat(cell.dataset.v ?? cell.textContent);
+        return Number.isNaN(v) ? -Infinity : v;
+      };
+      const rows = [...body.rows].sort((a, b) => {
+        const [x, y] = [value(a), value(b)];
+        const cmp = numeric ? x - y : x.localeCompare(y);
+        return desc ? -cmp : cmp;
+      });
+      body.append(...rows);
+    });
+  });
+});
+
+function applyFilters(tableName) {
+  const input = document.querySelector(`[data-filter-table="${tableName}"]`);
+  const hideSmall = document.querySelector(`[data-hide-small="${tableName}"]`);
+  const q = input ? input.value.trim().toLowerCase() : "";
+  document.querySelectorAll(`table[data-table="${tableName}"] tbody tr`).forEach((row) => {
+    const textOk = !q || row.textContent.toLowerCase().includes(q);
+    const sizeOk = !hideSmall || !hideSmall.checked || row.dataset.small !== "1";
+    row.hidden = !(textOk && sizeOk);
+  });
+}
+
+document.querySelectorAll("[data-filter-table], [data-hide-small]").forEach((el) => {
+  const name = el.dataset.filterTable || el.dataset.hideSmall;
+  el.addEventListener("input", () => applyFilters(name));
+  applyFilters(name);
+});
+
+// A link to #p<id> (from a team page) must show that row even if it's a small sample
+if (location.hash.startsWith("#p")) {
+  const row = document.querySelector(location.hash);
+  if (row) { row.hidden = false; row.scrollIntoView({ block: "center" }); }
+}
+
+// Tooltips for anything with data-tip (bars, impact cells)
+const tip = document.querySelector(".tip");
+if (tip) {
+  document.addEventListener("mouseover", (e) => {
+    const el = e.target.closest("[data-tip]");
+    if (!el) { tip.hidden = true; return; }
+    tip.textContent = el.dataset.tip;
+    tip.hidden = false;
+  });
+  document.addEventListener("mousemove", (e) => {
+    if (tip.hidden) return;
+    const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+    tip.style.left = `${x}px`;
+    tip.style.top = `${e.clientY + 16}px`;
+  });
+}

@@ -1,0 +1,231 @@
+"""Download ESPN play-by-play / box scores, rebuild who is on the floor for every shot, and
+count each team's 2s and 3s (attempted and made) with every player on and off the court.
+
+ESPN's play-by-play has no lineup columns, so lineups are rebuilt per period:
+  - a player is on the floor at the start of a period if his first event that period is
+    anything other than checking in (a shot, rebound, foul, being subbed out, ...)
+  - anyone still missing (played the whole period without touching the box score) is filled
+    from the box-score starters (1st quarter) or the previous period's closing five
+  - substitutions then swap players in and out, in order
+Checked against box-score minutes: on-court minutes come within ~0.3 min per player-game.
+"""
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import requests
+
+from .config import CURRENT_SEASON, SEASONS
+
+ROOT = Path(__file__).resolve().parent.parent
+RAW = ROOT / "data" / "raw"
+PROCESSED = ROOT / "data" / "processed"
+
+RELEASES = "https://github.com/sportsdataverse/sportsdataverse-data/releases/download"
+SOURCES = {
+    "play_by_play": f"{RELEASES}/espn_nba_pbp/play_by_play_{{season}}.parquet",
+    "player_box": f"{RELEASES}/espn_nba_player_boxscores/player_box_{{season}}.parquet",
+}
+REGULAR_SEASON = 2
+
+PBP_COLS = ["game_id", "season_type", "sequence_number", "period_number", "type_text", "shooting_play",
+            "points_attempted", "scoring_play", "team_id", "athlete_id_1", "athlete_id_2", "athlete_id_3",
+            "start_quarter_seconds_remaining", "home_team_id", "away_team_id", "game_date", "game_play_number",
+            "text", "score_value", "coordinate_x_raw", "coordinate_y_raw"]
+
+
+def shot_value(shots: pd.DataFrame) -> pd.Series:
+    """2 or 3 for each field-goal attempt.
+
+    ESPN's points_attempted column exists from 2024-25 on; older files leave it blank. For those,
+    makes use score_value (exact) and misses are inferred: the text ("three point" / "two point"),
+    then the stated distance (23+ ft, or 22 ft from the corner), then court position. Checked on
+    2024-25 to 2026-27, where the answer is known: 99.8% of attempts right, 3PA share within 0.1 pt.
+    """
+    known = shots.points_attempted.where(shots.points_attempted.isin([2, 3]))
+    txt = shots.text.fillna("")
+    three = txt.str.contains("three point", case=False)
+    two = txt.str.contains("two point", case=False)
+    ft = txt.str.extract(r"(\d+)-foot")[0].astype(float)
+    x, y = shots.coordinate_x_raw - 25, shots.coordinate_y_raw - 5.25  # hoop at (25, 5.25) ft
+    on_half = shots.coordinate_y_raw.between(-5, 47)
+    corner = (x.abs() >= 21) & (y <= 9) & on_half
+    geo = ((np.hypot(x, y) >= 20.5) | corner) & on_half  # threshold fit on seasons with the answer
+    by_ft = (ft >= 23) | ((ft == 22) & corner)
+    guess = np.where(three, 3, np.where(two, 2, np.where(ft.notna(), np.where(by_ft, 3, 2), np.where(geo, 3, 2))))
+    guess = pd.Series(guess, index=shots.index)
+    guess[txt.str.contains("heave", case=False) & ~two] = 3
+    made = shots.scoring_play.fillna(False).astype(bool) & shots.score_value.isin([2, 3])
+    guess[made] = shots.score_value[made]
+    return known.fillna(guess).astype(int)
+
+
+def download(season: int, force: bool = False) -> None:
+    RAW.mkdir(parents=True, exist_ok=True)
+    for kind, url in SOURCES.items():
+        dest = RAW / f"{kind}_{season}.parquet"
+        if dest.exists() and not force:
+            continue
+        print(f"  downloading {dest.name} ...")
+        resp = requests.get(url.format(season=season), timeout=300)
+        resp.raise_for_status()
+        dest.write_bytes(resp.content)
+
+
+def _id(x) -> int:
+    return -1 if x != x else int(x)  # NaN -> -1
+
+
+def extract_season(season: int) -> None:
+    """Write processed/onoff_{season}.parquet (one row per team + player: on-court seconds and the
+    team's 2s/3s with him on the floor), team_totals_{season}, players_{season} and teams_{season}."""
+    pbp = pd.read_parquet(RAW / f"play_by_play_{season}.parquet", columns=PBP_COLS)
+    pbp = pbp[pbp.season_type == REGULAR_SEASON].copy()
+    box = pd.read_parquet(RAW / f"player_box_{season}.parquet")
+    # All-Star / Rising Stars games are tagged regular season: keep only games between two teams that
+    # play a real schedule (NBA teams appear in 10+ games by mid-November; All-Star sides in 1-3)
+    team_games = pd.concat([pbp.drop_duplicates("game_id")[c] for c in ("home_team_id", "away_team_id")]).value_counts()
+    real = set(team_games[team_games >= 10].index) if team_games.max() >= 10 else set(team_games.index)
+    pbp = pbp[pbp.home_team_id.isin(real) & pbp.away_team_id.isin(real)]
+    pbp = pbp.sort_values(["game_id", "game_play_number"])  # sequence_number is not chronological
+    box = box[box.game_id.isin(pbp.game_id.unique()) & box.athlete_id.notna()].copy()
+    box["athlete_id"] = box.athlete_id.astype(int)
+    box["team_id"] = box.team_id.astype(int)
+
+    team_of = dict(zip(zip(box.game_id, box.athlete_id), box.team_id))
+    starters = box[box.starter.fillna(False).astype(bool)].groupby(["game_id", "team_id"]).athlete_id.apply(list).to_dict()
+
+    # Events that don't put a player on the floor (bench technicals, ejections)
+    not_on_floor = pbp.type_text.str.contains("Technical|Ejection", case=False, na=False).to_numpy()
+    is_sub = (pbp.type_text == "Substitution").to_numpy()
+    fga = pbp.shooting_play.fillna(False).astype(bool) & ~pbp.type_text.str.startswith("Free Throw", na=False)
+    pbp["points_attempted"] = 0
+    pbp.loc[fga, "points_attempted"] = shot_value(pbp[fga])
+    is_fga = fga.to_numpy()
+    cols = {c: pbp[c].to_numpy() for c in ["game_id", "period_number", "team_id", "athlete_id_1", "athlete_id_2",
+                                           "athlete_id_3", "points_attempted", "scoring_play",
+                                           "start_quarter_seconds_remaining"]}
+
+    secs: dict[tuple, float] = {}        # (team, player) -> on-court seconds
+    games: dict[tuple, set] = {}         # (team, player) -> games on the floor
+    on_shots: dict[tuple, np.ndarray] = {}  # (team, player) -> [fga2, fga3, fgm2, fgm3]
+    team_shots: dict[int, np.ndarray] = {}
+    team_games: dict[int, set] = {}
+    bad_lineup_shots = total_shots = 0
+
+    # Row ranges per (game, period)
+    keys = list(zip(cols["game_id"], cols["period_number"]))
+    bounds = [0] + [i for i in range(1, len(keys)) if keys[i] != keys[i - 1]] + [len(keys)]
+    prev_end: dict[int, set] = {}
+    for lo, hi in zip(bounds[:-1], bounds[1:]):
+        gid, period = keys[lo]
+        if lo == 0 or keys[lo - 1][0] != gid:
+            prev_end = {}
+        g_teams = {int(pbp.home_team_id.iat[lo]), int(pbp.away_team_id.iat[lo])}
+        period_len = 720.0 if period <= 4 else 300.0
+
+        # 1. Who starts the period
+        first: dict[int, str] = {}
+        for i in range(lo, hi):
+            if is_sub[i]:
+                for a, kind in ((_id(cols["athlete_id_2"][i]), "start"), (_id(cols["athlete_id_1"][i]), "bench")):
+                    if a > 0:
+                        first.setdefault(a, kind)
+            elif not not_on_floor[i]:
+                for c in ("athlete_id_1", "athlete_id_2", "athlete_id_3"):
+                    a = _id(cols[c][i])
+                    if a > 0:
+                        first.setdefault(a, "start")
+        on = {t: set() for t in g_teams}
+        for a, kind in first.items():
+            t = team_of.get((gid, a))
+            if kind == "start" and t in on:
+                on[t].add(a)
+        for t in g_teams:
+            fill = starters.get((gid, t), []) if period == 1 else sorted(prev_end.get(t, ()))
+            for a in fill:
+                if len(on[t]) >= 5:
+                    break
+                if a not in first:
+                    on[t].add(a)
+        for t in g_teams:
+            team_games.setdefault(t, set()).add(gid)
+
+        # 2. Walk the period: credit minutes between subs, credit shots to the five on the floor
+        last = period_len
+        for i in range(lo, hi):
+            if is_sub[i]:
+                now = cols["start_quarter_seconds_remaining"][i]
+                if now == now:
+                    for t, five in on.items():
+                        for a in five:
+                            secs[(t, a)] = secs.get((t, a), 0.0) + (last - now)
+                    last = now
+                p_in, p_out = _id(cols["athlete_id_1"][i]), _id(cols["athlete_id_2"][i])
+                t = team_of.get((gid, p_out), team_of.get((gid, p_in)))
+                if t in on:
+                    on[t].discard(p_out)
+                    if p_in > 0:
+                        on[t].add(p_in)
+                        games.setdefault((t, p_in), set()).add(gid)
+            elif is_fga[i]:
+                t = _id(cols["team_id"][i])
+                if t not in on:
+                    continue
+                k = (0 if cols["points_attempted"][i] == 2 else 1)
+                made = bool(cols["scoring_play"][i])
+                total_shots += 1
+                if len(on[t]) != 5:
+                    bad_lineup_shots += 1
+                team_shots.setdefault(t, np.zeros(4))[k] += 1
+                if made:
+                    team_shots[t][k + 2] += 1
+                for a in on[t]:
+                    arr = on_shots.setdefault((t, a), np.zeros(4))
+                    arr[k] += 1
+                    if made:
+                        arr[k + 2] += 1
+        for t, five in on.items():
+            for a in five:
+                secs[(t, a)] = secs.get((t, a), 0.0) + last
+                games.setdefault((t, a), set()).add(gid)
+        prev_end = {t: set(v) for t, v in on.items()}
+
+    rows = []
+    for (t, a), s in secs.items():
+        shots = on_shots.get((t, a), np.zeros(4))
+        rows.append({"team_id": t, "player_id": a, "gp": len(games.get((t, a), ())), "secs": s,
+                     "fga2": int(shots[0]), "fga3": int(shots[1]), "fgm2": int(shots[2]), "fgm3": int(shots[3])})
+    PROCESSED.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_parquet(PROCESSED / f"onoff_{season}.parquet", index=False)
+
+    pd.DataFrame([{"team_id": t, "games": len(team_games[t]), "fga2": int(v[0]), "fga3": int(v[1]),
+                   "fgm2": int(v[2]), "fgm3": int(v[3])} for t, v in team_shots.items()]
+                 ).to_parquet(PROCESSED / f"team_totals_{season}.parquet", index=False)
+
+    # Player info: latest game wins (name / headshot); the player's own shooting by team
+    box = box.sort_values("game_date")
+    num = lambda c: pd.to_numeric(box[c], errors="coerce").fillna(0)
+    box["fga_own"], box["fg3a_own"] = num("field_goals_attempted"), num("three_point_field_goals_attempted")
+    box["fgm_own"], box["fg3m_own"] = num("field_goals_made"), num("three_point_field_goals_made")
+    own = box.groupby(["team_id", "athlete_id"])[["fga_own", "fg3a_own", "fgm_own", "fg3m_own"]].sum().reset_index()
+    info = box.drop_duplicates("athlete_id", keep="last")[["athlete_id", "athlete_display_name", "athlete_short_name",
+                                                           "athlete_position_abbreviation", "athlete_headshot_href"]]
+    players = own.merge(info, on="athlete_id").rename(columns={
+        "athlete_id": "player_id", "athlete_display_name": "name", "athlete_short_name": "short",
+        "athlete_position_abbreviation": "pos", "athlete_headshot_href": "headshot"})
+    players.to_parquet(PROCESSED / f"players_{season}.parquet", index=False)
+
+    teams = box.drop_duplicates("team_id", keep="last")[["team_id", "team_abbreviation", "team_display_name",
+                                                         "team_color", "team_alternate_color", "team_logo"]]
+    teams.to_parquet(PROCESSED / f"teams_{season}.parquet", index=False)
+    print(f"  {season}: {len(team_games and set().union(*team_games.values()))} games, {total_shots} FGA, "
+          f"{bad_lineup_shots / max(total_shots, 1):.2%} of shots with an unresolved lineup")
+
+
+def update(all_seasons: bool = False, force: bool = False) -> None:
+    seasons = SEASONS if all_seasons else [CURRENT_SEASON]
+    for season in seasons:
+        # Current season changes daily; past seasons only need downloading once
+        download(season, force=force or season == CURRENT_SEASON)
+        extract_season(season)

@@ -1,0 +1,30 @@
+{% macro season_picker(seasons, current, path) -%}
+<div class="pill-group">
+  {% for s in seasons|reverse %}
+  <a class="pill {{ 'active' if s == current }}" href="{{ base }}{{ path }}{{ season_path(s) }}">{{ season_label(s) }}</a>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{# Stacked 2s | 3s bar for one share (0-1 of 2s). Labels inside the segments. #}
+{% macro mix_bar(two, title) -%}
+{% if two is not none %}
+<div class="mix" data-tip="{{ title }}: {{ two|pct1 }} 2s · {{ (1 - two)|pct1 }} 3s">
+  <span class="mix-2" style="width: {{ (two * 100)|round(1) }}%">{{ two|pct0 }}</span><span class="mix-3" style="width: {{ ((1 - two) * 100)|round(1) }}%">{{ (1 - two)|pct0 }}</span>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{# Impact on 2s share, in percentage points: bar grows right (blue, more 2s) or left (orange, more 3s) from a centre line. #}
+{% macro impact_cell(x, small, label) -%}
+{% if x is none %}<td class="imp muted-cell" data-v="0">–</td>
+{% else %}
+<td class="imp {{ 'small-sample' if small }}" data-v="{{ '%.4f'|format(x) }}"
+    data-tip="{{ label }}: {{ pts(x) }} pts of 2s share with him on the floor ({{ 'more 2s' if x > 0 else 'more 3s' }}){{ ' · small sample' if small }}">
+  <div class="imp-wrap"><div class="imp-track">
+    <span class="imp-bar {{ 'imp-2' if x > 0 else 'imp-3' }}" style="width: {{ [x|abs * 100 / IMPACT_SCALE * 50, 50]|min|round(1) }}%"></span>
+  </div>
+  <span class="imp-num">{{ pts(x) }}</span></div>
+</td>
+{% endif %}
+{%- endmacro %}
