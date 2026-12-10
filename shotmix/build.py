@@ -24,6 +24,8 @@ def pts(x: float | None) -> str:
     """Percentage-point difference with a real minus sign: +4.2 / −3.1."""
     if x is None:
         return "–"
+    if round(x * 100, 1) == 0:
+        return "0.0"
     return f"{x * 100:+.1f}".replace("-", "−")
 
 
