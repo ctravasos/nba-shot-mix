@@ -84,14 +84,25 @@ def _distance(a, b) -> float:
 NBA_BLUE, NBA_RED = "1d428a", "c8102e"  # NBA logo colours, used for the NBA Average row
 
 
-def team_colors(primary: str | None, alternate: str | None = None) -> dict:
-    """2s = team primary, 3s = team secondary, both lifted to show on the dark surface. If the pair
-    still looks alike (e.g. black and dark red both lift toward grey/rose), 3s fall back to light grey
-    (or dark grey when the primary is already light)."""
-    c2 = _visible(primary or NBA_BLUE)
-    c3 = _visible(alternate or "e8eaed")
-    if _distance(c2, c3) < 150:
-        c3 = _visible("e8eaed" if _lum(c2) < 0.4 else "292f39")
+def team_colors(*palette: str | None) -> dict:
+    """2s = first palette colour, 3s = the next one that still looks different once both are lifted
+    to show on the dark surface (e.g. Memphis navy lifts to near its blue, so 3s move on to gold).
+    Only if nothing in the palette differs enough do 3s fall back to grey."""
+    colors = [c for c in palette if c] or [NBA_BLUE, NBA_RED]
+    c2 = _visible(colors[0])
+    for c in colors[1:]:
+        c3 = _visible(c)
+        if _distance(c2, c3) >= 150:
+            break
+    else:
+        # Nothing differs enough: take the most distinct listed colour that isn't black / white,
+        # and only use grey when the team lists no other colour at all
+        from .colors import is_black_or_white
+        others = [c for c in colors[1:] if not is_black_or_white(c)]
+        if others:
+            c3 = max((_visible(c) for c in others), key=lambda rgb: _distance(c2, rgb))
+        else:
+            c3 = _visible("e8eaed" if _lum(c2) < 0.4 else "292f39")
     return {"c2": _hex(c2), "c3": _hex(c3), "t2": text_on(c2), "t3": text_on(c3)}
 
 
@@ -144,7 +155,7 @@ def build() -> None:
             page = stats.team_page(season, t["abbr"])
             page["rank_fga"] = by_fga.index(t) + 1
             page["rank_fgm"] = by_fgm.index(t) + 1
-            page["colors"] = team_colors(t.get("color_raw"), t.get("alt_raw"))
+            page["colors"] = t["colors"]
             write(f"teams/{t['abbr']}/{sp}", "team.html", season=season, t=page, league=league,
                   n_teams=len(teams), active="teams", **common)
         print(f"  {season_label(season)}: {len(teams)} teams")
