@@ -103,14 +103,14 @@ td.muted-cell { color: var(--text-secondary); }
 tr:target td { background: #2d3542; }
 
 /* 2s | 3s stacked bar: 2px surface gap between segments, rounded ends, labels inside */
-.mix-col { min-width: 200px; }
-.mix { display: flex; gap: 2px; height: 20px; width: 100%; min-width: 180px; }
+.mix-col { min-width: 110px; }
+.mix { display: flex; gap: 2px; height: 20px; width: 100%; min-width: 100px; }
 .mix span { display: flex; align-items: center; overflow: hidden; font-size: 11px; font-weight: 700; }
 .mix-2 { background: var(--c2); color: var(--t2); border-radius: 4px 0 0 4px; padding-left: 6px; }
 .mix-3 { background: var(--c3); color: var(--t3); border-radius: 0 4px 4px 0; justify-content: flex-end; padding-right: 6px; }
 
 /* Impact: diverging bar from a centre line, number to its right */
-.imp-col { min-width: 260px; }
+.imp-col { min-width: 0; }
 .imp-wrap { display: flex; align-items: center; gap: 8px; justify-content: center; }
 .imp-track { position: relative; width: 90px; height: 12px; }
 .imp-track::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--border); }
@@ -167,11 +167,12 @@ tr:target td { background: #2d3542; }
 td.own { font-weight: 600; }
 
 /* Change column: diverging bar from a centre line, number just past the bar end in the bar colour */
-.swing-col { min-width: 400px; }
-.swing-track { position: relative; height: 22px; margin: 0 auto; }
-.swing-track.swing-big { width: 380px; }
-.swing-track.swing-mid { width: 240px; height: 20px; }
-.swing-track::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--border); }
+.swing-col { min-width: 0; width: 26%; }
+.swing-track { height: 22px; padding: 0 50px; min-width: 210px; }
+.swing-axis { position: relative; height: 100%; }
+
+.swing-track.swing-mid { height: 20px; }
+.swing-axis::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--border); }
 .swing-bar { position: absolute; top: 0; bottom: 0; }
 .swing-bar.down { right: calc(50% + 1px); border-radius: 4px 0 0 4px; }
 .swing-bar.up { left: calc(50% + 1px); border-radius: 0 4px 4px 0; }
@@ -183,11 +184,18 @@ td.own { font-weight: 600; }
 .swing-heading { margin: 18px 0 8px; font-size: 15px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .05em; }
 .to-sub { font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); margin-left: 6px; letter-spacing: .05em; }
 /* Change bars stop short of the column edges so the number past the bar end stays inside the column */
-.swing-track.swing-mid { width: 300px; margin: 0 14px; }
-.swing-track.swing-mid .swing-bar.down, .swing-track.swing-mid .out-label { max-width: none; }
+
+
+/* Team FG% tab: three change bars per player */
+.pct-table .swing-track { padding: 0 44px; min-width: 120px; }
+.pct-table .swing-col { width: 21%; }
+.pct-onoff { line-height: 1.2; }
+.pct-onoff b, .pct-onoff span { display: block; }
+.pct-onoff span { font-size: var(--fs-xs); }
+
 /* Players tab: two Change columns side by side need the extra width */
 .page-content.wide { max-width: 2000px; }
-td.imp .swing-track.swing-big { margin: 0 8px; }
+
 
 /* Today page + matchup page (from NBA Sub Patterns) */
 .matchup-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
@@ -221,7 +229,7 @@ a.game-card:hover { border-color: var(--text-secondary); }
 .game-team .score { margin-left: 12px; min-width: 34px; text-align: right; }
 .matchup-card { padding-bottom: 14px; }
 .matchup-table td:first-child { min-width: 170px; }
-.matchup-table .mix-col { min-width: 180px; }
+.matchup-table .mix-col { min-width: 110px; }
 .block { display: block; font-size: var(--fs-xs); }
 .inj-head { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); margin: 16px 0 6px; }
 .inj-table td { font-size: var(--fs-sm); }
@@ -239,3 +247,11 @@ a.game-card:hover { border-color: var(--text-secondary); }
 .game-team-name .full { white-space: nowrap; }
 .matchup-card .to-card-head { display: flex; justify-content: space-between; align-items: baseline;
   background: color-mix(in srgb, var(--team-c, #343C48) 45%, var(--surface)); }
+
+/* Bars stretch to the column; let wide tables shrink before scrolling */
+.page-content.wide { max-width: 2000px; }
+.stat-table td.mix-col { padding-left: 6px; padding-right: 6px; }
+.onoff th, .onoff td, table[data-table="players"] th, table[data-table="players"] td { padding-left: 5px; padding-right: 5px; }
+/* Players tab: two Change columns - narrower label gutters so the table fits ~1100px */
+table[data-table="players"] .swing-track { padding: 0 44px; min-width: 150px; }
+table[data-table="players"] .swing-col { width: 20%; }

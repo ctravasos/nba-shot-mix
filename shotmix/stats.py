@@ -121,6 +121,7 @@ def _impact(row, team, small_fga: float) -> dict:
     off = _split(team.fga2 - row.fga2, team.fga3 - row.fga3, team.fgm2 - row.fgm2, team.fgm3 - row.fgm3)
     diff = lambda k: on[k] - off[k] if on[k] is not None and off[k] is not None else None
     return {"on": on, "off": off, "imp_fga": diff("fga2"), "imp_fgm": diff("fgm2"),
+            "imp_fg": diff("fg_pct"), "imp_p2": diff("p2"), "imp_p3": diff("p3"),
             "small": min(on["fga"], off["fga"]) < small_fga}
 
 

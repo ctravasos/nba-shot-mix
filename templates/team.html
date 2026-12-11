@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import season_picker, window_picker, mix_bar, swing_cell %}
+{% from "_macros.html" import season_picker, window_picker, mix_bar, swing_cell, pct_cell %}
 {% block content %}
 <div class="team-page" style="--team-c: {{ t.color or 'var(--surface)' }}; {{ colors_style(t.colors) }}">
 <div class="page-header">
@@ -42,6 +42,7 @@
   <div class="pill-group toggle" data-toggle="basis">
     <button class="pill" data-show="fga">Attempts (FGA)</button>
     <button class="pill active" data-show="fgm">Makes (FGM)</button>
+    <button class="pill" data-show="pct">FG%</button>
   </div>
   <span class="legend"><i class="sw sw-2"></i>2s <i class="sw sw-3"></i>3s</span>
 </div>
@@ -84,6 +85,45 @@
 </table>
 </div>
 {% endfor %}
+
+<div class="table-wrap" data-panel="basis" data-name="pct" hidden>
+<table class="stat-table sortable onoff pct-table">
+  <thead>
+    <tr>
+      <th class="sticky-col" data-sort="text">Player</th>
+      <th data-sort="num">GP</th>
+      <th data-sort="num" title="Minutes per game with this team">MPG</th>
+      <th data-sort="num" class="q-start" title="Team FG% with him on the floor / off the floor">FG% <span class="th-sub">on / off</span></th>
+      <th data-sort="num" class="swing-col q-start" title="Team FG% on minus off">FG% change <span class="th-sub">worse ← &nbsp; → better</span></th>
+      <th data-sort="num" class="q-start" title="Team 2P% on / off">2P% <span class="th-sub">on / off</span></th>
+      <th data-sort="num" class="swing-col q-start" title="Team 2P% on minus off">2P% change <span class="th-sub">worse ← &nbsp; → better</span></th>
+      <th data-sort="num" class="q-start" title="Team 3P% on / off">3P% <span class="th-sub">on / off</span></th>
+      <th data-sort="num" class="swing-col q-start" title="Team 3P% on minus off">3P% change <span class="th-sub">worse ← &nbsp; → better</span></th>
+    </tr>
+    <tr class="team-row">
+      <td class="sticky-col"><b>Team</b></td><td>{{ t.games }}</td><td></td>
+      <td class="q-start">{{ t.fg_pct|pct1 }}</td><td class="q-start"></td>
+      <td class="q-start">{{ t.p2|pct1 }}</td><td class="q-start"></td>
+      <td class="q-start">{{ t.p3|pct1 }}</td><td class="q-start"></td>
+    </tr>
+  </thead>
+  <tbody>
+  {% for p in t.players %}
+    <tr class="{{ 'faded' if p.small }}">
+      <td class="sticky-col player-cell"><a href="{{ url('players/', season, window) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }}</span></td>
+      <td>{{ p.gp }}</td>
+      <td>{{ '%.1f'|format(p.mpg) }}</td>
+      {% for k, onk, kind in (('fg', 'fg_pct', '2'), ('p2', 'p2', '2'), ('p3', 'p3', '3')) %}
+      <td class="q-start pct-onoff" data-v="{{ p.on[onk] or 0 }}"><b>{{ p.on[onk]|pct1 }}</b><span class="muted">{{ p.off[onk]|pct1 }}</span></td>
+      {{ pct_cell(p['imp_' ~ k], kind, p.name ~ ' team ' ~ ('FG%' if k == 'fg' else ('2P%' if k == 'p2' else '3P%')), p.small) }}
+      {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="hint notes"><b>FG%</b> tab: the team's shooting with him on the floor vs off. Bars to the right = the team shoots better with him out there, left = worse
+  (full width = ±{{ PCT_SCALE }}%). These move a lot on small samples.</p>
 <p class="hint notes">Players with at least {{ min_team }} minutes for this team. Traded players show only their time with this team.
   Bars: team primary colour = 2s, secondary = 3s.</p>
 

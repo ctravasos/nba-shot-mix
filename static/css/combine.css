@@ -29,6 +29,6 @@
 .combo-sample b { color: var(--text); }
 .warn { color: #fbb315; font-weight: 600; }
 .combo-table td:first-child { min-width: 150px; }
-.combo-table td.mix-col, .combo-table td[class$="-fga"], .combo-table td[class$="-fgm"] { min-width: 220px; }
+.combo-table td.mix-col, .combo-table td[class$="-fga"], .combo-table td[class$="-fgm"] { min-width: 120px; width: 30%; }
 .combo-row-sel td { font-weight: 700; }
 .combo-row-diff td { border-top: 2px solid var(--border); font-weight: 700; }
