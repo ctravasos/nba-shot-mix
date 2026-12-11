@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import season_picker, mix_bar, change_cell %}
+{% from "_macros.html" import season_picker, mix_bar, swing_cell %}
 {% block title %}{{ t.name }} {{ season_label(season) }} — NBA Shot Mix{% endblock %}
 {% block content %}
 <div class="team-page" style="--team-c: {{ t.color or 'var(--surface)' }}; --c2: {{ t.colors.c2 }}; --c3: {{ t.colors.c3 }}; --t2: {{ t.colors.t2 }}; --t3: {{ t.colors.t3 }}">
@@ -34,8 +34,9 @@
 
 <h2>How each player changes the mix</h2>
 <p class="hint"><b>On floor</b> / <b>Off floor</b> = the team's 2s | 3s split while he's on / off the court.
-  <b>2s change</b> and <b>3s change</b> = on-floor share minus off-floor share. Example: 55% of attempts are 2s with him on and 50% with him off → 2s change <b>+5.0%</b>, 3s change <b>−5.0%</b>.
-  Sorted by minutes; click a column to re-sort. Faded rows have under {{ SMALL_SAMPLE_FGA }} team FGA on or off, so treat them as noise.</p>
+  <b>Change</b> = which way the split moves with him on the floor: <b>+2s</b> (bar to the right) means the team takes more 2s, <b>+3s</b> (bar to the left) means more 3s.
+  Example: 55% of attempts are 2s with him on and 50% with him off → <b>+5.0% 2s</b>. <b>FGA</b> / <b>FGM</b> = his own 2s | 3s.
+  Sorted by minutes played; click a column to re-sort. Faded rows have under {{ SMALL_SAMPLE_FGA }} team FGA on or off, so treat them as noise.</p>
 
 <div class="filters">
   <div class="pill-group toggle" data-toggle="basis">
@@ -51,20 +52,17 @@
   <thead>
     <tr>
       <th class="sticky-col" data-sort="text">Player</th>
-      <th data-sort="num" class="sorted-desc">Min</th>
       <th data-sort="num">GP</th>
-      <th data-sort="num" title="Minutes per game with this team">MPG</th>
       <th data-sort="num" class="mix-col q-start" title="Team {{ label }} split with him on the court (sorts by 2s)">On floor <span class="th-sub">{{ label }} 2s | 3s</span></th>
       <th data-sort="num" class="mix-col" title="Team {{ label }} split with him off the court (sorts by 2s)">Off floor <span class="th-sub">{{ label }} 2s | 3s</span></th>
-      <th data-sort="num" class="imp-col q-start" title="On-floor 2s share minus off-floor 2s share">2s change <span class="th-sub">on − off</span></th>
-      <th data-sort="num" class="imp-col" title="On-floor 3s share minus off-floor 3s share">3s change <span class="th-sub">on − off</span></th>
-      <th data-sort="num" class="q-start" title="His own field-goal attempts: 2s | 3s">His own FGA <span class="th-sub">2s | 3s</span></th>
+      <th data-sort="num" class="imp-col q-start" title="How the team's split moves with him on the floor (sorts +2s high to +3s low)">Change <span class="th-sub"><span class="sw sw-3"></span>+3s ← &nbsp; → +2s<span class="sw sw-2"></span></span></th>
+      <th data-sort="num" class="q-start" title="His own {{ 'attempts' if basis == 'fga' else 'makes' }}: 2s | 3s (sorts by total)">{{ label }} <span class="th-sub">2s | 3s</span></th>
     </tr>
     <tr class="team-row">
       <td class="sticky-col"><b>Team</b></td>
-      <td></td><td>{{ t.games }}</td><td></td>
+      <td>{{ t.games }}</td>
       <td class="mix-col q-start" colspan="2">{{ mix_bar(t[basis ~ '2'], 'Team ' ~ label) }}</td>
-      <td class="q-start"></td><td></td><td class="q-start"></td>
+      <td class="q-start"></td><td class="q-start"></td>
     </tr>
   </thead>
   <tbody>
@@ -72,14 +70,12 @@
     {% set x = p['imp_' ~ basis] %}
     <tr class="{{ 'faded' if p.small }}">
       <td class="sticky-col player-cell"><a href="{{ base }}/players/{{ season_path(season) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }}</span></td>
-      <td data-v="{{ p.min }}">{{ p.min|round|int }}</td>
       <td>{{ p.gp }}</td>
-      <td>{{ '%.1f'|format(p.mpg) }}</td>
       <td class="mix-col q-start" data-v="{{ p.on[basis ~ '2'] }}">{{ mix_bar(p.on[basis ~ '2'], p.name ~ ' on floor') }}</td>
       <td class="mix-col" data-v="{{ p.off[basis ~ '2'] }}">{{ mix_bar(p.off[basis ~ '2'], p.name ~ ' off floor') }}</td>
-      {{ change_cell(x, '2', p.small, p.name ~ ' ' ~ label) }}
-      {{ change_cell(-x if x is not none else none, '3', p.small, p.name ~ ' ' ~ label) }}
-      <td class="q-start" data-v="{{ p.own_fga2 or 0 }}">{% if p.own_fga2 is not none %}{{ p.own_fga2|pct0 }} | {{ (1 - p.own_fga2)|pct0 }} <span class="muted">of {{ p.own_fga }}</span>{% else %}–{% endif %}</td>
+      {{ swing_cell(x, p.small, p.name ~ ' ' ~ label) }}
+      {% set own2, own3 = p.own[basis] %}
+      <td class="q-start own" data-v="{{ own2 + own3 }}">{{ own2 }} <span class="tile-sep">|</span> {{ own3 }}</td>
     </tr>
   {% endfor %}
   </tbody>

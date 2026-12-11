@@ -105,6 +105,7 @@ def player_rows(season: int) -> list[dict]:
             "mpg": r.secs / 60 / r.gp if r.gp else 0,
             "on_share": r.secs / (team.games * 48 * 60),  # share of team minutes (ignores OT)
             "own_fga": int(p.fga_own), "own_fga2": share(own2a, p.fg3a_own),
+            "own": {"fga": (int(own2a), int(p.fg3a_own)), "fgm": (int(p.fgm_own - p.fg3m_own), int(p.fg3m_own))},
             **_impact(r, team),
         })
     return rows

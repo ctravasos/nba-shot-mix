@@ -163,3 +163,11 @@ tr:target td { background: #2d3542; }
 .swings .mini th:first-child, .swings .mini td.name { width: 30%; }
 .swings .mini td.swing-2 { color: var(--c2); font-size: 14px; }
 .swings .mini td.swing-3 { color: var(--c3); font-size: 14px; }
+
+/* Team page: single Change column */
+.swing-num { min-width: 82px; text-align: left; }
+.swing-kind { font-weight: 800; }
+.swing-kind.k2 { color: color-mix(in srgb, var(--c2) 75%, #fff); }
+.swing-kind.k3 { color: color-mix(in srgb, var(--c3) 75%, #fff); }
+.th-sub .sw { width: 8px; height: 8px; margin: 0 4px; }
+td.own { font-weight: 600; }

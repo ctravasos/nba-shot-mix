@@ -103,7 +103,7 @@ def season_path(season: int) -> str:
 
 env.globals.update(
     base=os.environ.get("SITE_BASE", "").rstrip("/"),  # e.g. "/nba-shot-mix" on GitHub Pages
-    pts=pts, ordinal=ordinal, season_path=season_path, season_label=season_label, CURRENT_SEASON=CURRENT_SEASON,
+    pts=pts, ordinal=ordinal, round=round, season_path=season_path, season_label=season_label, CURRENT_SEASON=CURRENT_SEASON,
     MIN_MINUTES_TEAM=MIN_MINUTES_TEAM, MIN_MINUTES_LEAGUE=MIN_MINUTES_LEAGUE, SMALL_SAMPLE_FGA=SMALL_SAMPLE_FGA,
     IMPACT_SCALE=IMPACT_SCALE, DEFAULT_MIN_MPG=DEFAULT_MIN_MPG,
 )
