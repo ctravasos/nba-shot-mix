@@ -155,7 +155,7 @@ tr:target td { background: #2d3542; }
 }
 
 /* Biggest swings: one full-width card per direction, matching the table above */
-.card-grid.swings { grid-template-columns: 1fr; }
+.card-grid.swings { grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr)); }
 .swings .mini th:first-child, .swings .mini td.name { width: 30%; }
 .swings .mini td.swing-2 { color: color-mix(in srgb, var(--c2) 80%, #fff); font-size: 14px; }
 .swings .mini td.swing-3 { color: color-mix(in srgb, var(--c3) 80%, #fff); font-size: 14px; }
@@ -164,16 +164,22 @@ tr:target td { background: #2d3542; }
 .th-sub .sw { width: 8px; height: 8px; margin: 0 4px; }
 td.own { font-weight: 600; }
 
-/* Change column: diverging bar from a centre line, number always inside in white */
+/* Change column: diverging bar from a centre line, number just past the bar end in the bar colour */
 .swing-col { min-width: 400px; }
 .swing-track { position: relative; height: 22px; margin: 0 auto; }
 .swing-track.swing-big { width: 380px; }
 .swing-track.swing-mid { width: 240px; height: 20px; }
 .swing-track::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--border); }
-.swing-bar { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; min-width: 50px; }
-.swing-bar.down { right: calc(50% + 1px); border-radius: 4px 0 0 4px; justify-content: flex-start; padding-left: 6px; }
-.swing-bar.up { left: calc(50% + 1px); border-radius: 0 4px 4px 0; justify-content: flex-end; padding-right: 6px; }
-.in-label { font-size: 11px; font-weight: 800; white-space: nowrap; color: #fff;
-  text-shadow: 0 0 2px rgba(0,0,0,.9), 0 1px 2px rgba(0,0,0,.8); }
+.swing-bar { position: absolute; top: 0; bottom: 0; }
+.swing-bar.down { right: calc(50% + 1px); border-radius: 4px 0 0 4px; }
+.swing-bar.up { left: calc(50% + 1px); border-radius: 0 4px 4px 0; }
+.out-label { position: absolute; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 800; white-space: nowrap; }
+.out-label.k2 { color: color-mix(in srgb, var(--c2) 80%, #fff); }
+.out-label.k3 { color: color-mix(in srgb, var(--c3) 80%, #fff); }
 .swing-zero { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 11px;
   font-weight: 700; color: var(--text-secondary); background: var(--bg); padding: 0 4px; }
+.swing-heading { margin: 18px 0 8px; font-size: 15px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .05em; }
+.to-sub { font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); margin-left: 6px; letter-spacing: .05em; }
+/* Change bars stop short of the column edges so the number past the bar end stays inside the column */
+.swing-track.swing-mid { width: 300px; margin: 0 14px; }
+.swing-track.swing-mid .swing-bar.down, .swing-track.swing-mid .out-label { max-width: none; }

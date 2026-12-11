@@ -133,7 +133,12 @@ def league_players(season: int, basis: str = "fga") -> list[dict]:
 
 
 def leaders(season: int, n: int = 10) -> dict:
-    """Biggest pushes toward 2s and toward 3s (FGA share), reliable samples only."""
-    pool = [r for r in league_players(season) if not r["small"] and r["imp_fga"] is not None]
-    pool.sort(key=lambda r: r["imp_fga"])
-    return {"threes": pool[:n], "twos": pool[::-1][:n]}
+    """Biggest pushes toward 2s and toward 3s, for attempts and for makes; reliable samples only.
+    -> {"fga": {"twos": [...], "threes": [...]}, "fgm": {...}}"""
+    out = {}
+    for basis in ("fga", "fgm"):
+        key = f"imp_{basis}"
+        pool = sorted((r for r in league_players(season) if not r["small"] and r[key] is not None),
+                      key=lambda r: r[key])
+        out[basis] = {"threes": pool[:n], "twos": pool[::-1][:n]}
+    return out

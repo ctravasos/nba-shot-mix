@@ -35,20 +35,21 @@
    floor, left (3s colour) when it takes more 3s. Label names the direction: "+7.6% 2s" / "+4.5% 3s".
    Sorts by the signed value (2s positive). #}
 {% macro swing_cell(x, small, label, big=false) -%}
-{# Diverging bar: 2s grow left (team primary), 3s grow right (secondary). The number always sits
-   inside the bar in white; bars have a minimum width so even tiny swings fit their label. #}
+{# Diverging bar: 2s grow left (team primary), 3s grow right (secondary). The number sits just past
+   the end of the bar, in the bar's colour. #}
 {% if x is none %}<td class="imp muted-cell q-start" data-v="0">–</td>
 {% else %}
 {% set kind = '2' if x > 0 else '3' %}
 {% set dir = 'down' if x > 0 else 'up' %}
-{% set w = [x|abs * 100 / (SWING_SCALE if big else IMPACT_SCALE) * 50, 50]|min %}
+{% set w = [x|abs * 100 / (SWING_SCALE if big else IMPACT_SCALE) * 50, 50]|min * (0.72 if not big else 0.88) %}
 <td class="imp q-start" data-v="{{ '%.4f'|format(x) }}"
     data-tip="{{ label }}: team's {{ kind }}s share is {{ pts(x|abs)|replace('+', '') }} higher with him on the floor{{ ' · small sample' if small }}">
   <div class="swing-track {{ 'swing-big' if big else 'swing-mid' }}">
   {% if round(x * 100, 1) == 0 %}
     <span class="swing-zero">0.0%</span>
   {% else %}
-    <span class="swing-bar imp-{{ kind }} {{ dir }}" style="width: {{ w|round(1) }}%"><span class="in-label">{{ pts(x|abs) }}</span></span>
+    <span class="swing-bar imp-{{ kind }} {{ dir }}" style="width: {{ w|round(1) }}%"></span>
+    <span class="out-label k{{ kind }}" style="{{ 'right' if dir == 'down' else 'left' }}: calc(50% + {{ w|round(1) }}% + 6px)">{{ pts(x|abs) }}</span>
   {% endif %}
   </div>
 </td>

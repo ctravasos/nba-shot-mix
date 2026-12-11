@@ -55,24 +55,27 @@
 </table>
 </div>
 
-{% if leaders.twos %}
+{% if leaders.fga.twos %}
 <h2>Biggest swings</h2>
-<p class="hint">Players whose time on the floor moves their team's attempt mix the most. <b>+2s</b> / <b>+3s</b> = how much the team's share of attempts that are 2s / 3s rises with him on the floor vs off.
+<p class="hint">Players whose time on the floor moves their team's split the most. <b>+2</b> / <b>+3</b> = how much the team's share of 2s / 3s rises with him on the floor vs off.
   Min. {{ MIN_MINUTES_LEAGUE }} minutes and {{ SMALL_SAMPLE_FGA }}+ team FGA both on and off.</p>
+{% for basis, heading in (('fga', 'Attempts (FGA)'), ('fgm', 'Makes (FGM)')) %}
+<h3 class="swing-heading">{{ heading }}</h3>
 <div class="card-grid swings">
   {% for key, title in (('twos', '+2'), ('threes', '+3')) %}
   <div class="to-card">
-    <div class="to-card-head"><span class="to-label">{{ title }}</span></div>
+    <div class="to-card-head"><span class="to-label">{{ title }} <span class="to-sub">{{ basis|upper }}</span></span></div>
     <table class="mini">
-      <thead><tr><th>Player</th><th>Team</th><th class="num">On floor</th><th class="num">Off floor</th><th class="num">+{{ '2s' if key == 'twos' else '3s' }}</th></tr></thead>
+      <thead><tr><th>Player</th><th>Team</th><th class="num">On floor</th><th class="num">Off floor</th><th class="num">{{ title }}</th></tr></thead>
       <tbody>
-      {% for r in leaders[key] %}
+      {% for r in leaders[basis][key] %}
+        {% set on2 = r.on[basis ~ '2'] %}{% set off2 = r.off[basis ~ '2'] %}
         <tr style="{{ colors_style(r.team.colors) }}">
           <td class="name">{{ r.name }}</td>
           <td><a href="{{ base }}/teams/{{ r.team.abbr }}/{{ season_path(season) }}">{{ r.team.abbr }}</a></td>
-          <td class="num">{{ r.on.fga2|pct0 }} | {{ (1 - r.on.fga2)|pct0 }}</td>
-          <td class="num">{{ r.off.fga2|pct0 }} | {{ (1 - r.off.fga2)|pct0 }}</td>
-          <td class="num swing-{{ '2' if key == 'twos' else '3' }}">{{ pts(r.imp_fga|abs) }}</td>
+          <td class="num">{{ on2|pct0 }} | {{ (1 - on2)|pct0 }}</td>
+          <td class="num">{{ off2|pct0 }} | {{ (1 - off2)|pct0 }}</td>
+          <td class="num swing-{{ '2' if key == 'twos' else '3' }}">{{ pts(r['imp_' ~ basis]|abs) }}</td>
         </tr>
       {% endfor %}
       </tbody>
@@ -80,5 +83,6 @@
   </div>
   {% endfor %}
 </div>
+{% endfor %}
 {% endif %}
 {% endblock %}
