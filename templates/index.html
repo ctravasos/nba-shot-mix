@@ -60,7 +60,7 @@
 <p class="hint">Players whose time on the floor moves their team's attempt mix the most. <b>+2s</b> / <b>+3s</b> = how much the team's share of attempts that are 2s / 3s rises with him on the floor vs off.
   Min. {{ MIN_MINUTES_LEAGUE }} minutes and {{ SMALL_SAMPLE_FGA }}+ team FGA both on and off.</p>
 <div class="card-grid swings">
-  {% for key, title in (('twos', 'More 2s with him on the floor'), ('threes', 'More 3s with him on the floor')) %}
+  {% for key, title in (('twos', '+2'), ('threes', '+3')) %}
   <div class="to-card">
     <div class="to-card-head"><span class="to-label">{{ title }}</span></div>
     <table class="mini">
