@@ -123,7 +123,7 @@ def league_players(season: int, basis: str = "fga") -> list[dict]:
     return sorted(rows, key=lambda r: -abs(r[f"imp_{basis}"] or 0))
 
 
-def leaders(season: int, n: int = 8) -> dict:
+def leaders(season: int, n: int = 10) -> dict:
     """Biggest pushes toward 2s and toward 3s (FGA share), reliable samples only."""
     pool = [r for r in league_players(season) if not r["small"] and r["imp_fga"] is not None]
     pool.sort(key=lambda r: r["imp_fga"])
