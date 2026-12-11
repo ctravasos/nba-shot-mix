@@ -44,6 +44,7 @@ def _team_info(t) -> dict:
 
 def _split(fga2, fga3, fgm2, fgm3) -> dict:
     return {"fga": fga2 + fga3, "fgm": fgm2 + fgm3, "fga2": share(fga2, fga3), "fgm2": share(fgm2, fgm3),
+            "fg_pct": (fgm2 + fgm3) / (fga2 + fga3) if fga2 + fga3 else None,
             "p2": fgm2 / fga2 if fga2 else None, "p3": fgm3 / fga3 if fga3 else None}
 
 

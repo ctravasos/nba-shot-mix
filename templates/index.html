@@ -24,6 +24,7 @@
       <th data-sort="num">GP</th>
       <th data-sort="num" title="Field-goal attempts per game">FGA/G</th>
       <th data-sort="num" title="Field goals made per game">FGM/G</th>
+      <th data-sort="num" title="Field-goal percentage">FG%</th>
       <th data-sort="num" class="mix-col" title="Attempts: 2s | 3s (sorts by 2s)">FGA <span class="th-sub">2s | 3s</span></th>
       <th data-sort="num" class="mix-col" title="Makes: 2s | 3s (sorts by 2s)">FGM <span class="th-sub">2s | 3s</span></th>
       <th data-sort="num" class="q-start" title="Field-goal percentage on 2s">2P%</th>
@@ -42,6 +43,7 @@
       <td>{{ t.games }}</td>
       <td>{{ '%.1f'|format(t.fga_pg) }}</td>
       <td>{{ '%.1f'|format(t.fgm_pg) }}</td>
+      <td data-v="{{ t.fg_pct }}">{{ t.fg_pct|pct1 }}</td>
       <td class="mix-col" data-v="{{ t.fga2 }}">{{ mix_bar(t.fga2, t.name ~ ' FGA') }}</td>
       <td class="mix-col" data-v="{{ t.fgm2 }}">{{ mix_bar(t.fgm2, t.name ~ ' FGM') }}</td>
       <td class="q-start" data-v="{{ t.p2 }}">{{ t.p2|pct1 }}</td>
