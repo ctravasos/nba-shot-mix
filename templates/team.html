@@ -40,14 +40,14 @@
 <div class="filters">
   {{ window_picker(page, season, window) }}
   <div class="pill-group toggle" data-toggle="basis">
-    <button class="pill active" data-show="fga">Attempts (FGA)</button>
-    <button class="pill" data-show="fgm">Makes (FGM)</button>
+    <button class="pill" data-show="fga">Attempts (FGA)</button>
+    <button class="pill active" data-show="fgm">Makes (FGM)</button>
   </div>
   <span class="legend"><i class="sw sw-2"></i>2s <i class="sw sw-3"></i>3s</span>
 </div>
 
 {% for basis, label in (('fga', 'FGA'), ('fgm', 'FGM')) %}
-<div class="table-wrap" data-panel="basis" data-name="{{ basis }}" {{ 'hidden' if basis != 'fga' }}>
+<div class="table-wrap" data-panel="basis" data-name="{{ basis }}" {{ 'hidden' if basis != 'fgm' }}>
 <table class="stat-table sortable onoff">
   <thead>
     <tr>
