@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import season_picker, change_cell %}
+{% from "_macros.html" import season_picker, swing_cell %}
 {% block title %}Players {{ season_label(season) }} — NBA Shot Mix{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -18,15 +18,16 @@
   <span class="muted" data-count="players"></span>
 </div>
 <p class="hint">Sorted by the biggest swing in the team's attempt split, either way. <b>On floor</b> / <b>Off floor</b> = the team's 2s | 3s split with him on / off the court.
-  <b>2s</b> / <b>3s</b> = on-floor share minus off-floor share (+5.0% = the team's attempts are 5% more likely to be 2s with him on the floor). Click a column to re-sort.</p>
+  <b>Change</b> = which way the split moves with him on the floor: <span class="swing-kind k2">+2s</span> (bar to the right) means the team takes more 2s, <span class="swing-kind k3">+3s</span> (bar to the left) means more 3s.
+  Example: 55% of attempts are 2s with him on and 50% with him off → <span class="swing-kind k2">+5.0% 2s</span>. Click a column to re-sort.</p>
 
 <div class="table-wrap">
 <table class="stat-table sortable" data-table="players">
   <thead>
     <tr class="head-group">
       <th class="sticky-col"></th><th colspan="4"></th>
-      <th colspan="4" class="q-start">Attempts (FGA)</th>
-      <th colspan="4" class="q-start">Makes (FGM)</th>
+      <th colspan="3" class="q-start">Attempts (FGA)</th>
+      <th colspan="3" class="q-start">Makes (FGM)</th>
       <th class="q-start"></th>
     </tr>
     <tr>
@@ -37,12 +38,10 @@
       <th data-sort="num">Min</th>
       <th data-sort="num" class="q-start" title="Team FGA split with him on the court (sorts by 2s)">On floor <span class="th-sub">2s | 3s</span></th>
       <th data-sort="num" title="Team FGA split with him off the court (sorts by 2s)">Off floor <span class="th-sub">2s | 3s</span></th>
-      <th data-sort="num" class="imp-col sorted-desc" title="Change in the team's 2s share of FGA, on minus off">2s</th>
-      <th data-sort="num" class="imp-col" title="Change in the team's 3s share of FGA, on minus off">3s</th>
+      <th data-sort="num" class="imp-col q-start" title="How the team's split moves with him on the floor (sorts +2s high to +3s low)">Change <span class="th-sub"><span class="sw sw-3"></span>+3s ← &nbsp; → +2s<span class="sw sw-2"></span></span></th>
       <th data-sort="num" class="q-start">On floor <span class="th-sub">2s | 3s</span></th>
       <th data-sort="num">Off floor <span class="th-sub">2s | 3s</span></th>
-      <th data-sort="num" class="imp-col">2s</th>
-      <th data-sort="num" class="imp-col">3s</th>
+      <th data-sort="num" class="imp-col q-start" title="How the team's split moves with him on the floor (sorts +2s high to +3s low)">Change <span class="th-sub"><span class="sw sw-3"></span>+3s ← &nbsp; → +2s<span class="sw sw-2"></span></span></th>
       <th data-sort="num" class="q-start" title="His own field-goal attempts: 2s | 3s">Own FGA <span class="th-sub">2s | 3s</span></th>
     </tr>
   </thead>
@@ -58,8 +57,7 @@
       {% set x = p['imp_' ~ basis] %}
       <td class="q-start" data-v="{{ p.on[basis ~ '2'] }}">{{ p.on[basis ~ '2']|pct0 }} | {{ (1 - p.on[basis ~ '2'])|pct0 }}</td>
       <td data-v="{{ p.off[basis ~ '2'] }}">{{ p.off[basis ~ '2']|pct0 }} | {{ (1 - p.off[basis ~ '2'])|pct0 }}</td>
-      {{ change_cell(x, '2', p.small, p.name ~ ' ' ~ basis|upper) }}
-      {{ change_cell(-x if x is not none else none, '3', p.small, p.name ~ ' ' ~ basis|upper) }}
+      {{ swing_cell(x, p.small, p.name ~ ' ' ~ basis|upper) }}
       {% endfor %}
       <td class="q-start" data-v="{{ p.own_fga2 or 0 }}">{{ (p.own_fga2|pct0 ~ ' | ' ~ (1 - p.own_fga2)|pct0) if p.own_fga2 is not none else '–' }}</td>
     </tr>
