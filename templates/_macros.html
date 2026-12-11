@@ -6,23 +6,25 @@
 </div>
 {%- endmacro %}
 
-{# Stacked 2s | 3s bar for one share (0-1 of 2s). Labels inside the segments. #}
+{# Stacked 2s | 3s bar: two = share of 2s (0-1). Labels "2s 55%" / "3s 45%" inside the segments.
+   Colours come from --c2 / --c3 (league green/orange by default; team colours on team pages). #}
 {% macro mix_bar(two, title) -%}
 {% if two is not none %}
-<div class="mix" data-tip="{{ title }}: {{ two|pct1 }} 2s · {{ (1 - two)|pct1 }} 3s">
+<div class="mix" data-tip="{{ title }}: 2s {{ two|pct1 }} | 3s {{ (1 - two)|pct1 }}">
   <span class="mix-2" style="width: {{ (two * 100)|round(1) }}%">{{ two|pct0 }}</span><span class="mix-3" style="width: {{ ((1 - two) * 100)|round(1) }}%">{{ (1 - two)|pct0 }}</span>
 </div>
 {% endif %}
 {%- endmacro %}
 
-{# Impact on 2s share, in percentage points: bar grows right (blue, more 2s) or left (orange, more 3s) from a centre line. #}
-{% macro impact_cell(x, small, label) -%}
+{# Change in the team's 2s (or 3s) share with the player on the floor vs off, as a signed %.
+   Bar grows right for an increase, left for a decrease, from a centre line. kind = '2' or '3'. #}
+{% macro change_cell(x, kind, small, label) -%}
 {% if x is none %}<td class="imp muted-cell" data-v="0">–</td>
 {% else %}
-<td class="imp {{ 'small-sample' if small }}" data-v="{{ '%.4f'|format(x) }}"
-    data-tip="{{ label }}: {{ pts(x) }} pts of 2s share with him on the floor ({{ 'more 2s' if x > 0 else 'more 3s' }}){{ ' · small sample' if small }}">
+<td class="imp" data-v="{{ '%.4f'|format(x) }}"
+    data-tip="{{ label }}: team's {{ kind }}s share is {{ pts(x)|replace('+', '') }} {{ 'higher' if x > 0 else 'lower' }} with him on the floor{{ ' · small sample' if small }}">
   <div class="imp-wrap"><div class="imp-track">
-    <span class="imp-bar {{ 'imp-2' if x > 0 else 'imp-3' }}" style="width: {{ [x|abs * 100 / IMPACT_SCALE * 50, 50]|min|round(1) }}%"></span>
+    <span class="imp-bar imp-{{ kind }} {{ 'up' if x > 0 else 'down' }}" style="width: {{ [x|abs * 100 / IMPACT_SCALE * 50, 50]|min|round(1) }}%"></span>
   </div>
   <span class="imp-num">{{ pts(x) }}</span></div>
 </td>

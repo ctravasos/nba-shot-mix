@@ -1,8 +1,9 @@
 {% extends "base.html" %}
-{% from "_macros.html" import season_picker, mix_bar, impact_cell %}
+{% from "_macros.html" import season_picker, mix_bar, change_cell %}
 {% block title %}{{ t.name }} {{ season_label(season) }} — NBA Shot Mix{% endblock %}
 {% block content %}
-<div class="page-header" style="--team-c: {{ t.color or 'var(--surface)' }}">
+<div class="team-page" style="--team-c: {{ t.color or 'var(--surface)' }}; --c2: {{ t.colors.c2 }}; --c3: {{ t.colors.c3 }}; --t2: {{ t.colors.t2 }}; --t3: {{ t.colors.t3 }}">
+<div class="page-header">
   {% if t.logo %}<img class="team-logo" src="{{ t.logo }}" alt="">{% endif %}
   <div>
     <h1>{{ t.name }}</h1>
@@ -13,28 +14,28 @@
 
 <div class="tiles">
   <div class="tile">
-    <div class="tile-label">FGA that are 2s</div>
-    <div class="tile-value">{{ t.fga2|pct1 }}</div>
-    <div class="tile-sub">league {{ league.fga2|pct1 }} · rank {{ t.rank_fga }} of {{ n_teams }} (most 2s = 1)</div>
+    <div class="tile-label">FGA &nbsp;2s | 3s</div>
+    <div class="tile-value">{{ t.fga2|pct1 }} <span class="tile-sep">|</span> {{ (1 - t.fga2)|pct1 }}</div>
     {{ mix_bar(t.fga2, 'Team FGA') }}
+    <div class="tile-sub">NBA avg {{ league.fga2|pct1 }} | {{ (1 - league.fga2)|pct1 }} · {{ ordinal(t.rank_fga) }} most 2s of {{ n_teams }}</div>
   </div>
   <div class="tile">
-    <div class="tile-label">FGM that are 2s</div>
-    <div class="tile-value">{{ t.fgm2|pct1 }}</div>
-    <div class="tile-sub">league {{ league.fgm2|pct1 }} · rank {{ t.rank_fgm }} of {{ n_teams }}</div>
+    <div class="tile-label">FGM &nbsp;2s | 3s</div>
+    <div class="tile-value">{{ t.fgm2|pct1 }} <span class="tile-sep">|</span> {{ (1 - t.fgm2)|pct1 }}</div>
     {{ mix_bar(t.fgm2, 'Team FGM') }}
+    <div class="tile-sub">NBA avg {{ league.fgm2|pct1 }} | {{ (1 - league.fgm2)|pct1 }} · {{ ordinal(t.rank_fgm) }} most 2s of {{ n_teams }}</div>
   </div>
   <div class="tile">
-    <div class="tile-label">2P% · 3P%</div>
-    <div class="tile-value">{{ t.p2|pct1 }} · {{ t.p3|pct1 }}</div>
-    <div class="tile-sub">{{ '%.1f'|format(t.fga_pg) }} FGA/G · {{ '%.1f'|format(t.fga3_pg) }} 3PA/G</div>
+    <div class="tile-label">2P% | 3P%</div>
+    <div class="tile-value">{{ t.p2|pct1 }} <span class="tile-sep">|</span> {{ t.p3|pct1 }}</div>
+    <div class="tile-sub">{{ '%.1f'|format(t.fga_pg) }} FGA/G · {{ '%.1f'|format(t.fgm_pg) }} FGM/G · {{ '%.1f'|format(t.fga2_pg) }} 2PA/G · {{ '%.1f'|format(t.fga3_pg) }} 3PA/G</div>
   </div>
 </div>
 
 <h2>How each player changes the mix</h2>
-<p class="hint"><b>With</b> = the team's 2s share while he's on the floor; <b>Without</b> = while he's off.
-  <b>Impact</b> = With − Without, in percentage points: <span class="t-2">positive = more 2s</span>, <span class="t-3">negative = more 3s</span>.
-  Faded rows have under {{ SMALL_SAMPLE_FGA }} team FGA on or off, so treat them as noise. Click a column to sort.</p>
+<p class="hint"><b>On floor</b> / <b>Off floor</b> = the team's 2s | 3s split while he's on / off the court.
+  <b>2s change</b> and <b>3s change</b> = on-floor share minus off-floor share. Example: 55% of attempts are 2s with him on and 50% with him off → 2s change <b>+5.0%</b>, 3s change <b>−5.0%</b>.
+  Sorted by minutes; click a column to re-sort. Faded rows have under {{ SMALL_SAMPLE_FGA }} team FGA on or off, so treat them as noise.</p>
 
 <div class="filters">
   <div class="pill-group toggle" data-toggle="basis">
@@ -50,32 +51,35 @@
   <thead>
     <tr>
       <th class="sticky-col" data-sort="text">Player</th>
+      <th data-sort="num" class="sorted-desc">Min</th>
       <th data-sort="num">GP</th>
       <th data-sort="num" title="Minutes per game with this team">MPG</th>
-      <th data-sort="num" title="Share of team minutes he's on the floor">On %</th>
-      <th data-sort="num" class="mix-col">With him: {{ label }} 2s share</th>
-      <th data-sort="num" class="mix-col">Without him</th>
-      <th data-sort="num" class="imp-col">Impact (pts)</th>
-      <th data-sort="num" title="His own field-goal attempts that are 2s">His own FGA: 2s</th>
+      <th data-sort="num" class="mix-col q-start" title="Team {{ label }} split with him on the court (sorts by 2s)">On floor <span class="th-sub">{{ label }} 2s | 3s</span></th>
+      <th data-sort="num" class="mix-col" title="Team {{ label }} split with him off the court (sorts by 2s)">Off floor <span class="th-sub">{{ label }} 2s | 3s</span></th>
+      <th data-sort="num" class="imp-col q-start" title="On-floor 2s share minus off-floor 2s share">2s change <span class="th-sub">on − off</span></th>
+      <th data-sort="num" class="imp-col" title="On-floor 3s share minus off-floor 3s share">3s change <span class="th-sub">on − off</span></th>
+      <th data-sort="num" class="q-start" title="His own field-goal attempts: 2s | 3s">His own FGA <span class="th-sub">2s | 3s</span></th>
     </tr>
     <tr class="team-row">
       <td class="sticky-col"><b>Team</b></td>
-      <td>{{ t.games }}</td><td></td><td></td>
-      <td class="mix-col">{{ mix_bar(t[basis ~ '2'], 'Team ' ~ label) }}</td>
-      <td></td><td></td><td></td>
+      <td></td><td>{{ t.games }}</td><td></td>
+      <td class="mix-col q-start" colspan="2">{{ mix_bar(t[basis ~ '2'], 'Team ' ~ label) }}</td>
+      <td class="q-start"></td><td></td><td class="q-start"></td>
     </tr>
   </thead>
   <tbody>
   {% for p in t.players %}
+    {% set x = p['imp_' ~ basis] %}
     <tr class="{{ 'faded' if p.small }}">
-      <td class="sticky-col player-cell"><a href="{{ base }}/players/{{ season_path(season) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }} · {{ p.min|round|int }} min</span></td>
+      <td class="sticky-col player-cell"><a href="{{ base }}/players/{{ season_path(season) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }}</span></td>
+      <td data-v="{{ p.min }}">{{ p.min|round|int }}</td>
       <td>{{ p.gp }}</td>
       <td>{{ '%.1f'|format(p.mpg) }}</td>
-      <td data-v="{{ p.on_share }}">{{ p.on_share|pct0 }}</td>
-      <td class="mix-col" data-v="{{ p.on[basis ~ '2'] }}">{{ mix_bar(p.on[basis ~ '2'], 'With ' ~ p.name) }}</td>
-      <td class="mix-col" data-v="{{ p.off[basis ~ '2'] }}">{{ mix_bar(p.off[basis ~ '2'], 'Without ' ~ p.name) }}</td>
-      {{ impact_cell(p['imp_' ~ basis], p.small, p.name ~ ' ' ~ label ~ ' impact') }}
-      <td data-v="{{ p.own_fga2 or 0 }}">{% if p.own_fga2 is not none %}{{ p.own_fga2|pct0 }} <span class="muted">of {{ p.own_fga }}</span>{% else %}–{% endif %}</td>
+      <td class="mix-col q-start" data-v="{{ p.on[basis ~ '2'] }}">{{ mix_bar(p.on[basis ~ '2'], p.name ~ ' on floor') }}</td>
+      <td class="mix-col" data-v="{{ p.off[basis ~ '2'] }}">{{ mix_bar(p.off[basis ~ '2'], p.name ~ ' off floor') }}</td>
+      {{ change_cell(x, '2', p.small, p.name ~ ' ' ~ label) }}
+      {{ change_cell(-x if x is not none else none, '3', p.small, p.name ~ ' ' ~ label) }}
+      <td class="q-start" data-v="{{ p.own_fga2 or 0 }}">{% if p.own_fga2 is not none %}{{ p.own_fga2|pct0 }} | {{ (1 - p.own_fga2)|pct0 }} <span class="muted">of {{ p.own_fga }}</span>{% else %}–{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>
@@ -83,5 +87,7 @@
 </div>
 {% endfor %}
 <p class="hint notes">Players with at least {{ MIN_MINUTES_TEAM }} minutes for this team. Traded players show only their time with this team.
-  Impact on makes mixes in shooting luck: if the team's 3s drop more often with him on the floor, its FGM share of 2s falls even if the attempt mix doesn't change.</p>
+  The makes view (FGM) also reflects shooting luck: if the team hits more of its 3s with him on the floor, its makes tilt toward 3s even if the attempt split doesn't change.
+  Bar colours are the team's primary (2s) and secondary (3s) colours.</p>
+</div>
 {% endblock %}

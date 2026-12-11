@@ -1,4 +1,4 @@
-// Toggles (FGA / FGM), table sorting, text / small-sample filters, hover tooltips.
+// Toggles (FGA / FGM), table sorting, text / minutes-per-game filters, hover tooltips.
 
 document.querySelectorAll(".toggle").forEach((group) => {
   const name = group.dataset.toggle;
@@ -33,23 +33,37 @@ document.querySelectorAll("table.sortable").forEach((table) => {
         return desc ? -cmp : cmp;
       });
       body.append(...rows);
+      body.prepend(...body.querySelectorAll("tr[data-pin]"));
     });
   });
 });
 
 function applyFilters(tableName) {
   const input = document.querySelector(`[data-filter-table="${tableName}"]`);
-  const hideSmall = document.querySelector(`[data-hide-small="${tableName}"]`);
+  const mpgInput = document.querySelector(`[data-min-mpg="${tableName}"]`);
+  const minMpg = mpgInput ? parseFloat(mpgInput.value) || 0 : 0;
   const q = input ? input.value.trim().toLowerCase() : "";
-  document.querySelectorAll(`table[data-table="${tableName}"] tbody tr`).forEach((row) => {
+  let shown = 0;
+  const rows = document.querySelectorAll(`table[data-table="${tableName}"] tbody tr`);
+  rows.forEach((row) => {
+    if (row.hasAttribute("data-pin")) return;  // league-average row always shows
     const textOk = !q || row.textContent.toLowerCase().includes(q);
-    const sizeOk = !hideSmall || !hideSmall.checked || row.dataset.small !== "1";
-    row.hidden = !(textOk && sizeOk);
+    const mpgOk = row.dataset.mpg === undefined || parseFloat(row.dataset.mpg) >= minMpg;
+    row.hidden = !(textOk && mpgOk);
+    if (!row.hidden) shown++;
   });
+  const count = document.querySelector(`[data-count="${tableName}"]`);
+  if (count) count.textContent = `${shown} players`;
+  if (mpgInput) localStorage.setItem(`minmpg:${tableName}`, mpgInput.value);
 }
 
-document.querySelectorAll("[data-filter-table], [data-hide-small]").forEach((el) => {
-  const name = el.dataset.filterTable || el.dataset.hideSmall;
+document.querySelectorAll("[data-min-mpg]").forEach((el) => {
+  const saved = localStorage.getItem(`minmpg:${el.dataset.minMpg}`);
+  if (saved !== null) el.value = saved;
+});
+
+document.querySelectorAll("[data-filter-table], [data-min-mpg]").forEach((el) => {
+  const name = el.dataset.filterTable || el.dataset.minMpg;
   el.addEventListener("input", () => applyFilters(name));
   applyFilters(name);
 });

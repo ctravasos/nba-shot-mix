@@ -4,28 +4,30 @@
 <div class="page-header"><div><h1>How it works</h1></div></div>
 <div class="prose">
   <h2>Shot mix</h2>
-  <p>A team's <b>FGA 2s share</b> is the share of its field-goal attempts that are 2-pointers (2PA ÷ FGA). Its
-    <b>FGM 2s share</b> is the same for made shots (2PM ÷ FGM). The 3s share is whatever's left. Free throws aren't counted.
-    Because 2s go in more often than 3s, the FGM share of 2s is almost always higher than the FGA share.</p>
+  <p>Every split is shown as <b>2s | 3s</b>. <b>FGA</b> = the share of a team's field-goal attempts that are 2s and 3s;
+    <b>FGM</b> = the same for made shots. Free throws aren't counted. Because 2s go in more often than 3s, makes always tilt
+    further toward 2s than attempts do. <b>NBA Average</b> pools every team's shots, as if the league were one team.</p>
+  <p>League pages use green for 2s and orange for 3s. Team pages use the team's primary colour for 2s and its secondary colour for 3s, lightened where needed so they show on the dark background.</p>
 
-  <h2>With / without a player</h2>
+  <h2>On floor / off floor</h2>
   <p>ESPN's play-by-play doesn't list who is on the floor, so the site rebuilds every lineup. A player is on the floor at the
     start of a period if his first event that period is anything other than checking in. Anyone who played the whole period without touching
     the box score is filled in from the starters (1st quarter) or the previous period's closing five. Substitutions then
     swap players in order. Each field-goal attempt is credited to the five players on the floor for the shooting team.
     Checked against box-score minutes, rebuilt minutes come within ~0.3 minutes per player-game, and fewer than 0.2% of shots
     have an unresolved lineup.</p>
-  <p><b>With</b> = the team's mix on shots taken while the player is on the floor. <b>Without</b> = the team's
-    remaining shots that season, taken while he's off the floor. Only his time with that team counts, so traded players get
-    a separate row for each team.</p>
+  <p><b>On floor</b> = the team's 2s | 3s split on shots taken while the player is on the court. <b>Off floor</b> = the team's
+    remaining shots that season, taken while he's on the bench. Only his time with that team counts, so traded players get a
+    separate row for each team.</p>
 
-  <h2>Impact</h2>
-  <p><b>Impact = With − Without</b>, in percentage points of 2s share. +4.0 means the team's shots are 4 points more
-    likely to be 2s when he plays; −4.0 means they lean 4 points more toward 3s. This is a raw on/off number:
+  <h2>2s change / 3s change</h2>
+  <p><b>Change = on-floor share − off-floor share</b>, shown as a percentage. If 55% of the team's attempts are 2s with him on
+    the floor and 50% with him off, his 2s change is <b>+5.0%</b> and his 3s change is <b>−5.0%</b>. Each shot is either a 2
+    or a 3, so the two changes are always equal and opposite. It's a raw on/off number:
     it reflects who he plays alongside and against, not just him. A backup big who always plays with the second unit picks up
     that unit's habits. Rows with fewer than {{ SMALL_SAMPLE_FGA }} team attempts on or off are faded as small samples.</p>
-  <p>The makes version (FGM) also picks up shooting luck. If the team hits its 3s at a higher rate with a player on the floor,
-    its share of makes that are 2s drops even if the attempt mix stays the same.</p>
+  <p>The makes version (FGM) also picks up shooting luck. If the team hits more of its 3s with a player on the floor,
+    its makes tilt toward 3s even if the attempt split stays the same.</p>
 
   <h2>Telling 2s from 3s</h2>
   <p>ESPN marks each attempt as a 2 or a 3 from 2024-25 on. In older seasons, made shots use the points scored (exact) and missed shots are

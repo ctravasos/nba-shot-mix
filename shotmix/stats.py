@@ -38,12 +38,28 @@ def load(season: int):
 
 def _team_info(t) -> dict:
     return {"id": int(t.team_id), "abbr": t.abbr, "name": t.team_display_name,
-            "color": f"#{t.team_color}" if t.team_color else None, "logo": t.team_logo}
+            "color": f"#{t.team_color}" if t.team_color else None, "logo": t.team_logo,
+            "color_raw": t.team_color or None, "alt_raw": t.team_alternate_color or None}
 
 
 def _split(fga2, fga3, fgm2, fgm3) -> dict:
     return {"fga": fga2 + fga3, "fgm": fgm2 + fgm3, "fga2": share(fga2, fga3), "fgm2": share(fgm2, fgm3),
             "p2": fgm2 / fga2 if fga2 else None, "p3": fgm3 / fga3 if fga3 else None}
+
+
+def _per_game(fga2, fga3, fgm2, fgm3, games) -> dict:
+    return {"fga_pg": (fga2 + fga3) / games, "fgm_pg": (fgm2 + fgm3) / games,
+            "fga2_pg": fga2 / games, "fga3_pg": fga3 / games}
+
+
+def league_row(season: int) -> dict:
+    """The league average as if it were a team: pooled shots, per-game = per team-game."""
+    _, totals, _, _ = load(season)
+    s = totals[["games", "fga2", "fga3", "fgm2", "fgm3"]].sum()
+    return {"id": None, "abbr": None, "name": "NBA Average", "color": None,
+            "logo": "https://a.espncdn.com/i/teamlogos/leagues/500/nba.png",
+            "games": round(s.games / len(totals)), **_split(s.fga2, s.fga3, s.fgm2, s.fgm3),
+            **_per_game(s.fga2, s.fga3, s.fgm2, s.fgm3, s.games)}
 
 
 @functools.cache
@@ -54,7 +70,7 @@ def teams_table(season: int) -> list[dict]:
     for t in teams.merge(totals, on="team_id").itertuples():
         rows.append({**_team_info(t), "games": int(t.games),
                      **_split(t.fga2, t.fga3, t.fgm2, t.fgm3),
-                     "fga_pg": (t.fga2 + t.fga3) / t.games, "fga3_pg": t.fga3 / t.games})
+                     **_per_game(t.fga2, t.fga3, t.fgm2, t.fgm3, t.games)})
     rows.sort(key=lambda r: r["name"])
     return rows
 
@@ -100,8 +116,10 @@ def team_page(season: int, abbr: str) -> dict:
     return {**team, "players": rows}
 
 
-def league_players(season: int) -> list[dict]:
-    return sorted((r for r in player_rows(season) if r["min"] >= MIN_MINUTES_LEAGUE), key=lambda r: -r["min"])
+def league_players(season: int, basis: str = "fga") -> list[dict]:
+    """Players tab: biggest swings first (either direction) on attempts or makes."""
+    rows = [r for r in player_rows(season) if r["min"] >= MIN_MINUTES_LEAGUE]
+    return sorted(rows, key=lambda r: -abs(r[f"imp_{basis}"] or 0))
 
 
 def leaders(season: int, n: int = 8) -> dict:

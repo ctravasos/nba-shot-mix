@@ -1,5 +1,5 @@
-/* Same dark, dense look as NBA Sub Patterns. Blue = 2s, orange = 3s (validated for colour-blind
-   separation and 3:1 contrast on the dark surface); text stays in text colours. */
+/* Same dark, dense look as NBA Sub Patterns. League pages: light green = 2s, orange = 3s (validated
+   for red-green colour-blind separation). Team pages override --c2/--c3 with the team's colours. */
 :root {
   --nav-bg: #000000;
   --bg: #14171C;
@@ -9,10 +9,12 @@
   --text: #E8EAED;
   --text-secondary: #9BA4B4;
   --border: #424A57;
-  --c2: #338ced;
+  --c2: #7ad98a;
   --c3: #e76624;
-  --c2-text: #84b9f3;
-  --c3-text: #f4a37a;
+  --t2: #111;   /* label text on a 2s segment */
+  --t3: #fff;   /* label text on a 3s segment */
+  --up: #7ad98a;
+  --down: #f4a37a;
   --fs-xs: 10px;
   --fs-sm: 12px;
   --fs-base: 14px;
@@ -32,8 +34,16 @@ h2 { font-size: var(--fs-lg); margin: 32px 0 6px; }
 .hint { color: var(--text-secondary); font-size: var(--fs-sm); margin: 0 0 12px; max-width: 900px; }
 .notes { margin-top: 12px; }
 [hidden] { display: none !important; }
-.t-2 { color: var(--c2-text); font-weight: 600; }
-.t-3 { color: var(--c3-text); font-weight: 600; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.th-sub { display: block; font-size: var(--fs-xs); font-weight: 500; color: var(--text-secondary); }
+.head-group th { color: var(--text); font-size: var(--fs-sm); padding-bottom: 0; border-bottom: none; }
+.league-row td { background: #262C35; font-weight: 700; border-bottom: 2px solid var(--border); }
+.league-row td.sticky-col { background: #262C35; }
+.mpg-filter { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-secondary); font-weight: 600; }
+.mpg-filter input { width: 64px; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  border-radius: var(--radius); padding: 5px 8px; font: var(--fs-base) var(--font); }
+.tile-sep { color: var(--text-secondary); font-weight: 400; }
 
 /* Nav */
 .navbar { display: flex; align-items: center; gap: 24px; padding: 0 24px; height: 52px;
@@ -97,10 +107,9 @@ tr:target td { background: #2d3542; }
 /* 2s | 3s stacked bar: 2px surface gap between segments, rounded ends, labels inside */
 .mix-col { min-width: 200px; }
 .mix { display: flex; gap: 2px; height: 20px; width: 100%; min-width: 180px; }
-.mix span { display: flex; align-items: center; overflow: hidden; font-size: 11px; font-weight: 700; color: #fff;
-  text-shadow: 0 1px 1px rgba(0,0,0,.45); }
-.mix-2 { background: var(--c2); border-radius: 4px 0 0 4px; padding-left: 6px; }
-.mix-3 { background: var(--c3); border-radius: 0 4px 4px 0; justify-content: flex-end; padding-right: 6px; }
+.mix span { display: flex; align-items: center; overflow: hidden; font-size: 11px; font-weight: 700; }
+.mix-2 { background: var(--c2); color: var(--t2); border-radius: 4px 0 0 4px; padding-left: 6px; }
+.mix-3 { background: var(--c3); color: var(--t3); border-radius: 0 4px 4px 0; justify-content: flex-end; padding-right: 6px; }
 
 /* Impact: diverging bar from a centre line, number to its right */
 .imp-col { min-width: 150px; }
@@ -108,8 +117,10 @@ tr:target td { background: #2d3542; }
 .imp-track { position: relative; width: 90px; height: 12px; }
 .imp-track::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--border); }
 .imp-bar { position: absolute; top: 0; bottom: 0; }
-.imp-2 { left: calc(50% + 1px); background: var(--c2); border-radius: 0 4px 4px 0; }
-.imp-3 { right: calc(50% + 1px); background: var(--c3); border-radius: 4px 0 0 4px; }
+.imp-2 { background: var(--c2); }
+.imp-3 { background: var(--c3); }
+.imp-bar.up { left: calc(50% + 1px); border-radius: 0 4px 4px 0; }
+.imp-bar.down { right: calc(50% + 1px); border-radius: 4px 0 0 4px; }
 .imp-num { min-width: 42px; text-align: right; font-weight: 700; font-size: 13px; }
 
 /* Stat tiles */

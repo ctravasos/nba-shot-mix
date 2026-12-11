@@ -5,16 +5,16 @@
 <div class="page-header">
   <div>
     <h1>Team shot mix</h1>
-    <div class="sub">{{ season_label(season) }} regular season · share of each team's field goals that are 2s vs 3s</div>
+    <div class="sub">{{ season_label(season) }} regular season · how each team's field goals split between 2s and 3s</div>
   </div>
   {{ season_picker(seasons, season, '/') }}
 </div>
 
 <div class="filters">
   <input type="search" class="filter-input" data-filter-table="teams" placeholder="Filter teams…">
-  <span class="legend"><i class="sw sw-2"></i>2-pointers <i class="sw sw-3"></i>3-pointers</span>
+  <span class="legend"><i class="sw sw-2"></i>2s <i class="sw sw-3"></i>3s</span>
 </div>
-<p class="hint">Click a column to sort; click a team to see how each player changes its mix. League average: <b>{{ league.fga2|pct1 }}</b> of FGA and <b>{{ league.fgm2|pct1 }}</b> of FGM are 2s.</p>
+<p class="hint"><b>FGA</b> and <b>FGM</b> bars show the 2s | 3s split of attempts and makes. Click a column to sort; click a team for its players.</p>
 
 <div class="table-wrap">
 <table class="stat-table sortable" data-table="teams">
@@ -23,23 +23,30 @@
       <th class="sticky-col" data-sort="text">Team</th>
       <th data-sort="num">GP</th>
       <th data-sort="num" title="Field-goal attempts per game">FGA/G</th>
-      <th data-sort="num" class="mix-col" title="Share of field-goal attempts that are 2s">FGA: 2s share</th>
-      <th data-sort="num" class="mix-col" title="Share of made field goals that are 2s">FGM: 2s share</th>
-      <th data-sort="num" title="Field-goal percentage on 2s">2P%</th>
-      <th data-sort="num" title="Field-goal percentage on 3s">3P%</th>
+      <th data-sort="num" title="Field goals made per game">FGM/G</th>
+      <th data-sort="num" class="mix-col" title="Attempts: 2s | 3s (sorts by 2s)">FGA <span class="th-sub">2s | 3s</span></th>
+      <th data-sort="num" class="mix-col" title="Makes: 2s | 3s (sorts by 2s)">FGM <span class="th-sub">2s | 3s</span></th>
+      <th data-sort="num" class="q-start" title="Field-goal percentage on 2s">2P%</th>
+      <th data-sort="num" title="2-point attempts per game">2PA/G</th>
+      <th data-sort="num" class="q-start" title="Field-goal percentage on 3s">3P%</th>
       <th data-sort="num" title="3-point attempts per game">3PA/G</th>
     </tr>
   </thead>
   <tbody>
   {% for t in teams %}
-    <tr>
-      <td class="sticky-col"><a class="team-link" href="{{ base }}/teams/{{ t.abbr }}/{{ season_path(season) }}">{% if t.logo %}<img src="{{ t.logo }}" alt="">{% endif %}{{ t.name }}</a></td>
+    <tr class="{{ 'league-row' if not t.abbr }}" {% if not t.abbr %}data-pin{% endif %}>
+      <td class="sticky-col">
+        {% if t.abbr %}<a class="team-link" href="{{ base }}/teams/{{ t.abbr }}/{{ season_path(season) }}"><img src="{{ t.logo }}" alt="">{{ t.name }}</a>
+        {% else %}<span class="team-link"><img src="{{ t.logo }}" alt="">{{ t.name }}</span>{% endif %}
+      </td>
       <td>{{ t.games }}</td>
       <td>{{ '%.1f'|format(t.fga_pg) }}</td>
-      <td class="mix-col" data-v="{{ t.fga2 }}">{{ mix_bar(t.fga2, t.abbr ~ ' FGA') }}</td>
-      <td class="mix-col" data-v="{{ t.fgm2 }}">{{ mix_bar(t.fgm2, t.abbr ~ ' FGM') }}</td>
-      <td data-v="{{ t.p2 }}">{{ t.p2|pct1 }}</td>
-      <td data-v="{{ t.p3 }}">{{ t.p3|pct1 }}</td>
+      <td>{{ '%.1f'|format(t.fgm_pg) }}</td>
+      <td class="mix-col" data-v="{{ t.fga2 }}">{{ mix_bar(t.fga2, t.name ~ ' FGA') }}</td>
+      <td class="mix-col" data-v="{{ t.fgm2 }}">{{ mix_bar(t.fgm2, t.name ~ ' FGM') }}</td>
+      <td class="q-start" data-v="{{ t.p2 }}">{{ t.p2|pct1 }}</td>
+      <td>{{ '%.1f'|format(t.fga2_pg) }}</td>
+      <td class="q-start" data-v="{{ t.p3 }}">{{ t.p3|pct1 }}</td>
       <td>{{ '%.1f'|format(t.fga3_pg) }}</td>
     </tr>
   {% endfor %}
@@ -49,21 +56,23 @@
 
 {% if leaders.twos %}
 <h2>Biggest swings</h2>
-<p class="hint">Players whose time on the floor moves their team's FGA mix the most (min. {{ MIN_MINUTES_LEAGUE }} minutes, {{ SMALL_SAMPLE_FGA }}+ team FGA both on and off).</p>
+<p class="hint">Players whose time on the floor moves their team's attempt mix the most. <b>2s</b> / <b>3s</b> = how much the team's share of attempts that are 2s / 3s changes with him on the floor vs off (they always move by the same amount in opposite directions).
+  Min. {{ MIN_MINUTES_LEAGUE }} minutes and {{ SMALL_SAMPLE_FGA }}+ team FGA both on and off.</p>
 <div class="card-grid">
   {% for key, title in (('twos', 'More 2s with him on the floor'), ('threes', 'More 3s with him on the floor')) %}
   <div class="to-card">
     <div class="to-card-head"><span class="to-label"><i class="sw sw-{{ '2' if key == 'twos' else '3' }}"></i>{{ title }}</span></div>
     <table class="mini">
-      <thead><tr><th>Player</th><th>Team</th><th class="num">With</th><th class="num">Without</th><th class="num">Impact</th></tr></thead>
+      <thead><tr><th>Player</th><th>Team</th><th class="num">On floor</th><th class="num">Off floor</th><th class="num">2s</th><th class="num">3s</th></tr></thead>
       <tbody>
       {% for r in leaders[key] %}
         <tr>
           <td class="name">{{ r.name }}</td>
           <td><a href="{{ base }}/teams/{{ r.team.abbr }}/{{ season_path(season) }}">{{ r.team.abbr }}</a></td>
-          <td class="num">{{ r.on.fga2|pct1 }}</td>
-          <td class="num">{{ r.off.fga2|pct1 }}</td>
-          <td class="num">{{ pts(r.imp_fga) }}</td>
+          <td class="num">{{ r.on.fga2|pct0 }} | {{ (1 - r.on.fga2)|pct0 }}</td>
+          <td class="num">{{ r.off.fga2|pct0 }} | {{ (1 - r.off.fga2)|pct0 }}</td>
+          <td class="num {{ 'up' if r.imp_fga > 0 else 'down' }}">{{ pts(r.imp_fga) }}</td>
+          <td class="num {{ 'up' if r.imp_fga < 0 else 'down' }}">{{ pts(-r.imp_fga) }}</td>
         </tr>
       {% endfor %}
       </tbody>

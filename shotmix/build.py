@@ -7,12 +7,13 @@ from zoneinfo import ZoneInfo
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from . import stats
-from .config import CURRENT_SEASON, MIN_MINUTES_LEAGUE, MIN_MINUTES_TEAM, SMALL_SAMPLE_FGA, season_label
+from .config import (CURRENT_SEASON, DEFAULT_MIN_MPG, MIN_MINUTES_LEAGUE, MIN_MINUTES_TEAM, SMALL_SAMPLE_FGA,
+                     season_label)
 from .data import ROOT
 
 SITE = ROOT / "site"
 EASTERN = ZoneInfo("America/New_York")
-IMPACT_SCALE = 10  # impact bars reach full width at ±10 pts
+IMPACT_SCALE = 10  # change bars reach full width at ±10%
 
 env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape(),
                   trim_blocks=True, lstrip_blocks=True)
@@ -21,12 +22,79 @@ env.filters["pct1"] = lambda x: "–" if x is None else f"{x * 100:.1f}%"
 
 
 def pts(x: float | None) -> str:
-    """Percentage-point difference with a real minus sign: +4.2 / −3.1."""
+    """Change in share, as a signed percentage with a real minus sign: +4.2% / −3.1%."""
     if x is None:
         return "–"
     if round(x * 100, 1) == 0:
-        return "0.0"
-    return f"{x * 100:+.1f}".replace("-", "−")
+        return "0.0%"
+    return f"{x * 100:+.1f}%".replace("-", "−")
+
+
+# --- Team colours on the dark surface ------------------------------------------------------------
+SURFACE = (0x1E, 0x23, 0x2B)
+
+
+def _rgb(h: str) -> tuple[float, float, float]:
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _lum(rgb) -> float:
+    def ch(c):
+        c /= 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = rgb
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+
+
+def _contrast(a, b) -> float:
+    la, lb = sorted((_lum(a), _lum(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def _lighten(rgb, t: float):
+    return tuple(round(c + (255 - c) * t) for c in rgb)
+
+
+def _hex(rgb) -> str:
+    return "#{:02x}{:02x}{:02x}".format(*rgb)
+
+
+def _visible(h: str):
+    """Lift a team colour until it clears 3:1 against the dark surface (black -> grey, navy -> blue)."""
+    rgb = _rgb(h)
+    t = 0.0
+    while _contrast(rgb, SURFACE) < 3 and t < 1:
+        t += 0.05
+        rgb = _lighten(_rgb(h), t)
+    return rgb
+
+
+def text_on(rgb) -> str:
+    return "#111" if _contrast(rgb, (17, 17, 17)) >= _contrast(rgb, (255, 255, 255)) else "#fff"
+
+
+def _distance(a, b) -> float:
+    """Rough perceptual distance (redmean-weighted RGB): ~0 same colour, 765 black vs white."""
+    rm = (a[0] + b[0]) / 2
+    dr, dg, db = (a[i] - b[i] for i in range(3))
+    return ((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db) ** 0.5
+
+
+def team_colors(primary: str | None, alternate: str | None) -> dict:
+    """2s = team primary, 3s = team secondary, both readable on the dark surface and distinct from
+    each other. If the pair is too alike after lifting (e.g. black -> grey next to silver), 3s fall back
+    to light grey (or dark grey if the primary is already light)."""
+    c2 = _visible(primary or "338ced")
+    c3 = _visible(alternate or "e76624")
+    if _distance(c2, c3) < 150:
+        c3 = (0xE8, 0xEA, 0xED) if _lum(c2) < 0.4 else (0x29, 0x2F, 0x39)
+        c3 = _visible(_hex(c3))
+    return {"c2": _hex(c2), "c3": _hex(c3), "t2": text_on(c2), "t3": text_on(c3)}
+
+
+def ordinal(n: int) -> str:
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
 def season_path(season: int) -> str:
@@ -35,9 +103,9 @@ def season_path(season: int) -> str:
 
 env.globals.update(
     base=os.environ.get("SITE_BASE", "").rstrip("/"),  # e.g. "/nba-shot-mix" on GitHub Pages
-    pts=pts, season_path=season_path, season_label=season_label, CURRENT_SEASON=CURRENT_SEASON,
+    pts=pts, ordinal=ordinal, season_path=season_path, season_label=season_label, CURRENT_SEASON=CURRENT_SEASON,
     MIN_MINUTES_TEAM=MIN_MINUTES_TEAM, MIN_MINUTES_LEAGUE=MIN_MINUTES_LEAGUE, SMALL_SAMPLE_FGA=SMALL_SAMPLE_FGA,
-    IMPACT_SCALE=IMPACT_SCALE,
+    IMPACT_SCALE=IMPACT_SCALE, DEFAULT_MIN_MPG=DEFAULT_MIN_MPG,
 )
 
 
@@ -45,12 +113,6 @@ def write(path: str, template: str, **ctx) -> None:
     out = SITE / path / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(env.get_template(template).render(**ctx), encoding="utf-8")
-
-
-def league_avg(teams: list[dict]) -> dict:
-    fga2 = sum(t["fga2"] * t["fga"] for t in teams) / sum(t["fga"] for t in teams)
-    fgm2 = sum(t["fgm2"] * t["fgm"] for t in teams) / sum(t["fgm"] for t in teams)
-    return {"fga2": fga2, "fgm2": fgm2}
 
 
 def build() -> None:
@@ -63,11 +125,11 @@ def build() -> None:
 
     for season in common["seasons"]:
         teams = stats.teams_table(season)
-        league = league_avg(teams)
+        league = stats.league_row(season)
         by_fga = sorted(teams, key=lambda t: -t["fga2"])
         by_fgm = sorted(teams, key=lambda t: -t["fgm2"])
         sp = season_path(season)
-        write(sp, "index.html", season=season, teams=teams, league=league, leaders=stats.leaders(season),
+        write(sp, "index.html", season=season, teams=[league] + teams, league=league, leaders=stats.leaders(season),
               active="teams", **common)
         write(f"players/{sp}", "players.html", season=season, players=stats.league_players(season),
               active="players", **common)
@@ -75,6 +137,7 @@ def build() -> None:
             page = stats.team_page(season, t["abbr"])
             page["rank_fga"] = by_fga.index(t) + 1
             page["rank_fgm"] = by_fgm.index(t) + 1
+            page["colors"] = team_colors(t.get("color_raw"), t.get("alt_raw"))
             write(f"teams/{t['abbr']}/{sp}", "team.html", season=season, t=page, league=league,
                   n_teams=len(teams), active="teams", **common)
         print(f"  {season_label(season)}: {len(teams)} teams")
