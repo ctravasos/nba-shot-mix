@@ -33,7 +33,7 @@
 
 <h2>How each player changes the mix</h2>
 <p class="hint"><b>On floor</b> / <b>Off floor</b> = the team's 2s | 3s split while he's on / off the court.
-  <b>Change</b> = which way the split moves with him on the floor, on the same sides as the bars: a bar to the <b>left</b> in the team colour means the team takes more 2s, a <b>white</b> bar to the <b>right</b> means more 3s.
+  <b>Change</b> = which way the split moves with him on the floor, on the same sides as the bars: a bar to the <b>left</b> in the 2s colour means the team takes more 2s, a bar to the <b>right</b> in the 3s colour means more 3s.
   Example: 55% of attempts are 2s with him on and 50% with him off → <b>+5.0%</b> to the left. <b>FGA</b> / <b>FGM</b> = his own 2s | 3s.
   Sorted by minutes played; click a column to re-sort. Faded rows have under {{ SMALL_SAMPLE_FGA }} team FGA on or off, so treat them as noise.</p>
 
@@ -85,6 +85,6 @@
 {% endfor %}
 <p class="hint notes">Players with at least {{ MIN_MINUTES_TEAM }} minutes for this team. Traded players show only their time with this team.
   The makes view (FGM) also reflects shooting luck: if the team hits more of its 3s with him on the floor, its makes tilt toward 3s even if the attempt split doesn't change.
-  Bars: team colour = 2s, white = 3s.</p>
+  Bars: team primary colour = 2s, secondary = 3s.</p>
 </div>
 {% endblock %}

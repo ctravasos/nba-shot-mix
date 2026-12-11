@@ -1,5 +1,5 @@
 /* Same dark, dense look as NBA Sub Patterns. Every bar is coloured by its team: 2s = team primary,
-   3s = white. Rows / pages set --c2/--c3/--t2/--t3 inline; these are fallbacks. */
+   3s = team secondary. Rows / pages set --c2/--c3/--t2/--t3 inline; these are fallbacks. */
 :root {
   --nav-bg: #000000;
   --bg: #14171C;
@@ -10,9 +10,9 @@
   --text-secondary: #9BA4B4;
   --border: #424A57;
   --c2: #5671a7;
-  --c3: #ffffff;
+  --c3: #ce2843;
   --t2: #fff;   /* label text on a 2s segment */
-  --t3: #111;   /* label text on a 3s segment */
+  --t3: #fff;   /* label text on a 3s segment */
   --fs-xs: 10px;
   --fs-sm: 12px;
   --fs-base: 14px;
@@ -158,13 +158,13 @@ tr:target td { background: #2d3542; }
 .card-grid.swings { grid-template-columns: 1fr; }
 .swings .mini th:first-child, .swings .mini td.name { width: 30%; }
 .swings .mini td.swing-2 { color: color-mix(in srgb, var(--c2) 80%, #fff); font-size: 14px; }
-.swings .mini td.swing-3 { color: var(--c3); font-size: 14px; }
+.swings .mini td.swing-3 { color: color-mix(in srgb, var(--c3) 80%, #fff); font-size: 14px; }
 
 /* Team page: single Change column */
 .swing-num { min-width: 82px; text-align: left; }
 .swing-kind { font-weight: 800; }
 .swing-kind.k2 { color: color-mix(in srgb, var(--c2) 80%, #fff); }
-.swing-kind.k3 { color: var(--c3); }
+.swing-kind.k3 { color: color-mix(in srgb, var(--c3) 80%, #fff); }
 .th-sub .sw { width: 8px; height: 8px; margin: 0 4px; }
 td.own { font-weight: 600; }
 
@@ -180,6 +180,6 @@ td.own { font-weight: 600; }
 .imp-3 .in-label { color: var(--t3); }
 .out-label { position: absolute; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 800; white-space: nowrap; }
 .out-label.k2 { color: color-mix(in srgb, var(--c2) 80%, #fff); }
-.out-label.k3 { color: var(--c3); }
+.out-label.k3 { color: color-mix(in srgb, var(--c3) 80%, #fff); }
 .swing-small .swing-num { min-width: 58px; }
 .swing-small .swing-num.left { text-align: right; }

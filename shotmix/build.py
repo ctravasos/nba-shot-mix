@@ -81,17 +81,17 @@ def _distance(a, b) -> float:
     return ((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db) ** 0.5
 
 
-WHITE = (0xFF, 0xFF, 0xFF)
-NBA_BLUE = "1d428a"  # NBA logo blue, used for the NBA Average row
+NBA_BLUE, NBA_RED = "1d428a", "c8102e"  # NBA logo colours, used for the NBA Average row
 
 
-def team_colors(primary: str | None, _alternate: str | None = None) -> dict:
-    """2s = team primary (lifted to show on the dark surface), 3s = white. If the primary is itself
-    very light (e.g. Warriors gold), 3s step down to a light grey so the two stay distinct."""
+def team_colors(primary: str | None, alternate: str | None = None) -> dict:
+    """2s = team primary, 3s = team secondary, both lifted to show on the dark surface. If the pair
+    still looks alike (e.g. black and dark red both lift toward grey/rose), 3s fall back to light grey
+    (or dark grey when the primary is already light)."""
     c2 = _visible(primary or NBA_BLUE)
-    c3 = WHITE
-    if _distance(c2, c3) < 220:
-        c3 = (0xB8, 0xBE, 0xC8)
+    c3 = _visible(alternate or "e8eaed")
+    if _distance(c2, c3) < 150:
+        c3 = _visible("e8eaed" if _lum(c2) < 0.4 else "292f39")
     return {"c2": _hex(c2), "c3": _hex(c3), "t2": text_on(c2), "t3": text_on(c3)}
 
 
@@ -144,7 +144,7 @@ def build() -> None:
             page = stats.team_page(season, t["abbr"])
             page["rank_fga"] = by_fga.index(t) + 1
             page["rank_fgm"] = by_fgm.index(t) + 1
-            page["colors"] = team_colors(t.get("color_raw"))
+            page["colors"] = team_colors(t.get("color_raw"), t.get("alt_raw"))
             write(f"teams/{t['abbr']}/{sp}", "team.html", season=season, t=page, league=league,
                   n_teams=len(teams), active="teams", **common)
         print(f"  {season_label(season)}: {len(teams)} teams")
