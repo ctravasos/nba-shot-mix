@@ -17,8 +17,8 @@
   <span class="muted" data-count="players"></span>
 </div>
 <p class="hint">Sorted by the biggest swing in the team's attempt split, either way. <b>On floor</b> / <b>Off floor</b> = the team's 2s | 3s split with him on / off the court.
-  <b>Change</b> = which way the split moves with him on the floor: <span class="swing-kind k2">+2s</span> (bar to the right) means the team takes more 2s, <span class="swing-kind k3">+3s</span> (bar to the left) means more 3s.
-  Example: 55% of attempts are 2s with him on and 50% with him off → <span class="swing-kind k2">+5.0% 2s</span>. Click a column to re-sort.</p>
+  <b>Change</b> = which way the split moves with him on the floor: <b>+2s</b> (bar to the right, in the team's colour) means the team takes more 2s, <b>+3s</b> (white bar to the left) means more 3s.
+  Example: 55% of attempts are 2s with him on and 50% with him off → <b>+5.0% 2s</b>. Click a column to re-sort.</p>
 
 <div class="table-wrap">
 <table class="stat-table sortable" data-table="players">
@@ -37,16 +37,16 @@
       <th data-sort="num">Min</th>
       <th data-sort="num" class="q-start" title="Team FGA split with him on the court (sorts by 2s)">On floor <span class="th-sub">2s | 3s</span></th>
       <th data-sort="num" title="Team FGA split with him off the court (sorts by 2s)">Off floor <span class="th-sub">2s | 3s</span></th>
-      <th data-sort="num" class="imp-col q-start" title="How the team's split moves with him on the floor (sorts +2s high to +3s low)">Change <span class="th-sub"><span class="sw sw-3"></span>+3s ← &nbsp; → +2s<span class="sw sw-2"></span></span></th>
+      <th data-sort="num" class="imp-col q-start" title="How the team's split moves with him on the floor (sorts +2s high to +3s low)">Change <span class="th-sub">+3s (white) ← &nbsp; → +2s (team)</span></th>
       <th data-sort="num" class="q-start">On floor <span class="th-sub">2s | 3s</span></th>
       <th data-sort="num">Off floor <span class="th-sub">2s | 3s</span></th>
-      <th data-sort="num" class="imp-col q-start" title="How the team's split moves with him on the floor (sorts +2s high to +3s low)">Change <span class="th-sub"><span class="sw sw-3"></span>+3s ← &nbsp; → +2s<span class="sw sw-2"></span></span></th>
+      <th data-sort="num" class="imp-col q-start" title="How the team's split moves with him on the floor (sorts +2s high to +3s low)">Change <span class="th-sub">+3s (white) ← &nbsp; → +2s (team)</span></th>
       <th data-sort="num" class="q-start" title="His own field-goal attempts: 2s | 3s">Own FGA <span class="th-sub">2s | 3s</span></th>
     </tr>
   </thead>
   <tbody>
   {% for p in players %}
-    <tr id="p{{ p.id }}" data-mpg="{{ '%.1f'|format(p.mpg) }}" class="{{ 'faded' if p.small }}">
+    <tr id="p{{ p.id }}" data-mpg="{{ '%.1f'|format(p.mpg) }}" class="{{ 'faded' if p.small }}" style="{{ colors_style(p.team.colors) }}">
       <td class="sticky-col">{{ p.name }}</td>
       <td><a href="{{ base }}/teams/{{ p.team.abbr }}/{{ season_path(season) }}">{{ p.team.abbr }}</a></td>
       <td>{{ p.gp }}</td>

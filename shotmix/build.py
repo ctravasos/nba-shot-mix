@@ -81,16 +81,23 @@ def _distance(a, b) -> float:
     return ((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db) ** 0.5
 
 
-def team_colors(primary: str | None, alternate: str | None) -> dict:
-    """2s = team primary, 3s = team secondary, both readable on the dark surface and distinct from
-    each other. If the pair is too alike after lifting (e.g. black -> grey next to silver), 3s fall back
-    to light grey (or dark grey if the primary is already light)."""
-    c2 = _visible(primary or "338ced")
-    c3 = _visible(alternate or "e76624")
-    if _distance(c2, c3) < 150:
-        c3 = (0xE8, 0xEA, 0xED) if _lum(c2) < 0.4 else (0x29, 0x2F, 0x39)
-        c3 = _visible(_hex(c3))
+WHITE = (0xFF, 0xFF, 0xFF)
+NBA_BLUE = "1d428a"  # NBA logo blue, used for the NBA Average row
+
+
+def team_colors(primary: str | None, _alternate: str | None = None) -> dict:
+    """2s = team primary (lifted to show on the dark surface), 3s = white. If the primary is itself
+    very light (e.g. Warriors gold), 3s step down to a light grey so the two stay distinct."""
+    c2 = _visible(primary or NBA_BLUE)
+    c3 = WHITE
+    if _distance(c2, c3) < 220:
+        c3 = (0xB8, 0xBE, 0xC8)
     return {"c2": _hex(c2), "c3": _hex(c3), "t2": text_on(c2), "t3": text_on(c3)}
+
+
+def colors_style(c: dict) -> str:
+    """Inline CSS custom properties for a team's 2s/3s colours."""
+    return f"--c2: {c['c2']}; --c3: {c['c3']}; --t2: {c['t2']}; --t3: {c['t3']}"
 
 
 def ordinal(n: int) -> str:
@@ -103,7 +110,7 @@ def season_path(season: int) -> str:
 
 env.globals.update(
     base=os.environ.get("SITE_BASE", "").rstrip("/"),  # e.g. "/nba-shot-mix" on GitHub Pages
-    pts=pts, ordinal=ordinal, round=round, season_path=season_path, season_label=season_label, CURRENT_SEASON=CURRENT_SEASON,
+    pts=pts, ordinal=ordinal, round=round, colors_style=colors_style, season_path=season_path, season_label=season_label, CURRENT_SEASON=CURRENT_SEASON,
     MIN_MINUTES_TEAM=MIN_MINUTES_TEAM, MIN_MINUTES_LEAGUE=MIN_MINUTES_LEAGUE, SMALL_SAMPLE_FGA=SMALL_SAMPLE_FGA,
     IMPACT_SCALE=IMPACT_SCALE, LABEL_FIT=17, SWING_SCALE=8, DEFAULT_MIN_MPG=DEFAULT_MIN_MPG,
 )
@@ -137,7 +144,7 @@ def build() -> None:
             page = stats.team_page(season, t["abbr"])
             page["rank_fga"] = by_fga.index(t) + 1
             page["rank_fgm"] = by_fgm.index(t) + 1
-            page["colors"] = team_colors(t.get("color_raw"), t.get("alt_raw"))
+            page["colors"] = team_colors(t.get("color_raw"))
             write(f"teams/{t['abbr']}/{sp}", "team.html", season=season, t=page, league=league,
                   n_teams=len(teams), active="teams", **common)
         print(f"  {season_label(season)}: {len(teams)} teams")

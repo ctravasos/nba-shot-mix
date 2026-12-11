@@ -11,7 +11,7 @@
 
 <div class="filters">
   <input type="search" class="filter-input" data-filter-table="teams" placeholder="Filter teams…">
-  <span class="legend"><i class="sw sw-2"></i>2s <i class="sw sw-3"></i>3s</span>
+  <span class="legend">Bars: team colour = 2s · white = 3s</span>
 </div>
 <p class="hint"><b>FGA</b> and <b>FGM</b> bars show the 2s | 3s split of attempts and makes. Click a column to sort; click a team for its players.</p>
 
@@ -34,7 +34,7 @@
   </thead>
   <tbody>
   {% for t in teams %}
-    <tr class="{{ 'league-row' if not t.abbr }}" {% if not t.abbr %}data-pin{% endif %}>
+    <tr class="{{ 'league-row' if not t.abbr }}" style="{{ colors_style(t.colors) }}" {% if not t.abbr %}data-pin{% endif %}>
       <td class="sticky-col">
         {% if t.abbr %}<a class="team-link" href="{{ base }}/teams/{{ t.abbr }}/{{ season_path(season) }}"><img src="{{ t.logo }}" alt="">{{ t.name }}</a>
         {% else %}<span class="team-link"><img src="{{ t.logo }}" alt="">{{ t.name }}</span>{% endif %}
@@ -62,12 +62,12 @@
 <div class="card-grid swings">
   {% for key, title in (('twos', 'More 2s with him on the floor'), ('threes', 'More 3s with him on the floor')) %}
   <div class="to-card">
-    <div class="to-card-head"><span class="to-label"><i class="sw sw-{{ '2' if key == 'twos' else '3' }}"></i>{{ title }}</span></div>
+    <div class="to-card-head"><span class="to-label">{{ title }}</span></div>
     <table class="mini">
       <thead><tr><th>Player</th><th>Team</th><th class="num">On floor</th><th class="num">Off floor</th><th class="num">+{{ '2s' if key == 'twos' else '3s' }}</th></tr></thead>
       <tbody>
       {% for r in leaders[key] %}
-        <tr>
+        <tr style="{{ colors_style(r.team.colors) }}">
           <td class="name">{{ r.name }}</td>
           <td><a href="{{ base }}/teams/{{ r.team.abbr }}/{{ season_path(season) }}">{{ r.team.abbr }}</a></td>
           <td class="num">{{ r.on.fga2|pct0 }} | {{ (1 - r.on.fga2)|pct0 }}</td>

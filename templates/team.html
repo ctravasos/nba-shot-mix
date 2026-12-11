@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import season_picker, mix_bar, swing_cell %}
 {% block content %}
-<div class="team-page" style="--team-c: {{ t.color or 'var(--surface)' }}; --c2: {{ t.colors.c2 }}; --c3: {{ t.colors.c3 }}; --t2: {{ t.colors.t2 }}; --t3: {{ t.colors.t3 }}">
+<div class="team-page" style="--team-c: {{ t.color or 'var(--surface)' }}; {{ colors_style(t.colors) }}">
 <div class="page-header">
   {% if t.logo %}<img class="team-logo" src="{{ t.logo }}" alt="">{% endif %}
   <div>
@@ -85,6 +85,6 @@
 {% endfor %}
 <p class="hint notes">Players with at least {{ MIN_MINUTES_TEAM }} minutes for this team. Traded players show only their time with this team.
   The makes view (FGM) also reflects shooting luck: if the team hits more of its 3s with him on the floor, its makes tilt toward 3s even if the attempt split doesn't change.
-  Bar colours are the team's primary (2s) and secondary (3s) colours.</p>
+  Bars: team colour = 2s, white = 3s.</p>
 </div>
 {% endblock %}

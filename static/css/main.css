@@ -1,5 +1,5 @@
-/* Same dark, dense look as NBA Sub Patterns. League pages: DraftKings green = 2s, DraftKings orange = 3s
-   (always paired with in-bar labels + legend). Team pages override --c2/--c3 with team colours. */
+/* Same dark, dense look as NBA Sub Patterns. Every bar is coloured by its team: 2s = team primary,
+   3s = white. Rows / pages set --c2/--c3/--t2/--t3 inline; these are fallbacks. */
 :root {
   --nav-bg: #000000;
   --bg: #14171C;
@@ -9,12 +9,10 @@
   --text: #E8EAED;
   --text-secondary: #9BA4B4;
   --border: #424A57;
-  --c2: #53D337;
-  --c3: #F46C22;
-  --t2: #111;   /* label text on a 2s segment */
+  --c2: #5671a7;
+  --c3: #ffffff;
+  --t2: #fff;   /* label text on a 2s segment */
   --t3: #111;   /* label text on a 3s segment */
-  --up: #53D337;
-  --down: #F46C22;
   --fs-xs: 10px;
   --fs-sm: 12px;
   --fs-base: 14px;
@@ -34,8 +32,6 @@ h2 { font-size: var(--fs-lg); margin: 32px 0 6px; }
 .hint { color: var(--text-secondary); font-size: var(--fs-sm); margin: 0 0 12px; max-width: 900px; }
 .notes { margin-top: 12px; }
 [hidden] { display: none !important; }
-.up { color: var(--up); }
-.down { color: var(--down); }
 .th-sub { display: block; font-size: var(--fs-xs); font-weight: 500; color: var(--text-secondary); }
 .head-group th { color: var(--text); font-size: var(--fs-sm); padding-bottom: 0; border-bottom: none; }
 .league-row td { background: #262C35; font-weight: 700; border-bottom: 2px solid var(--border); }
@@ -161,14 +157,14 @@ tr:target td { background: #2d3542; }
 /* Biggest swings: one full-width card per direction, matching the table above */
 .card-grid.swings { grid-template-columns: 1fr; }
 .swings .mini th:first-child, .swings .mini td.name { width: 30%; }
-.swings .mini td.swing-2 { color: var(--c2); font-size: 14px; }
+.swings .mini td.swing-2 { color: color-mix(in srgb, var(--c2) 80%, #fff); font-size: 14px; }
 .swings .mini td.swing-3 { color: var(--c3); font-size: 14px; }
 
 /* Team page: single Change column */
 .swing-num { min-width: 82px; text-align: left; }
 .swing-kind { font-weight: 800; }
-.swing-kind.k2 { color: color-mix(in srgb, var(--c2) 75%, #fff); }
-.swing-kind.k3 { color: color-mix(in srgb, var(--c3) 75%, #fff); }
+.swing-kind.k2 { color: color-mix(in srgb, var(--c2) 80%, #fff); }
+.swing-kind.k3 { color: var(--c3); }
 .th-sub .sw { width: 8px; height: 8px; margin: 0 4px; }
 td.own { font-weight: 600; }
 
@@ -183,5 +179,5 @@ td.own { font-weight: 600; }
 .imp-2 .in-label { color: var(--t2); }
 .imp-3 .in-label { color: var(--t3); }
 .out-label { position: absolute; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 800; white-space: nowrap; }
-.out-label.k2 { color: color-mix(in srgb, var(--c2) 75%, #fff); }
-.out-label.k3 { color: color-mix(in srgb, var(--c3) 75%, #fff); }
+.out-label.k2 { color: color-mix(in srgb, var(--c2) 80%, #fff); }
+.out-label.k3 { color: var(--c3); }

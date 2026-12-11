@@ -36,10 +36,16 @@ def load(season: int):
     return onoff, totals, players, teams
 
 
+def _colors(primary):
+    from .build import team_colors  # local import: build imports stats
+    return team_colors(primary)
+
+
 def _team_info(t) -> dict:
     return {"id": int(t.team_id), "abbr": t.abbr, "name": t.team_display_name,
             "color": f"#{t.team_color}" if t.team_color else None, "logo": t.team_logo,
-            "color_raw": t.team_color or None, "alt_raw": t.team_alternate_color or None}
+            "color_raw": t.team_color or None, "alt_raw": t.team_alternate_color or None,
+            "colors": _colors(t.team_color)}
 
 
 def _split(fga2, fga3, fgm2, fgm3) -> dict:
@@ -57,7 +63,7 @@ def league_row(season: int) -> dict:
     """The league average as if it were a team: pooled shots, per-game = per team-game."""
     _, totals, _, _ = load(season)
     s = totals[["games", "fga2", "fga3", "fgm2", "fgm3"]].sum()
-    return {"id": None, "abbr": None, "name": "NBA Average", "color": None,
+    return {"id": None, "abbr": None, "name": "NBA Average", "color": None, "colors": _colors("1d428a"),
             "logo": "https://a.espncdn.com/i/teamlogos/leagues/500/nba.png",
             "games": round(s.games / len(totals)), **_split(s.fga2, s.fga3, s.fgm2, s.fgm3),
             **_per_game(s.fga2, s.fga3, s.fgm2, s.fgm3, s.games)}
