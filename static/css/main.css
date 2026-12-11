@@ -1,5 +1,5 @@
-/* Same dark, dense look as NBA Sub Patterns. League pages: light green = 2s, orange = 3s (validated
-   for red-green colour-blind separation). Team pages override --c2/--c3 with the team's colours. */
+/* Same dark, dense look as NBA Sub Patterns. League pages: DraftKings green = 2s, DraftKings orange = 3s
+   (always paired with in-bar labels + legend). Team pages override --c2/--c3 with team colours. */
 :root {
   --nav-bg: #000000;
   --bg: #14171C;
@@ -9,12 +9,12 @@
   --text: #E8EAED;
   --text-secondary: #9BA4B4;
   --border: #424A57;
-  --c2: #7ad98a;
-  --c3: #e76624;
+  --c2: #53D337;
+  --c3: #F46C22;
   --t2: #111;   /* label text on a 2s segment */
-  --t3: #fff;   /* label text on a 3s segment */
-  --up: #7ad98a;
-  --down: #f4a37a;
+  --t3: #111;   /* label text on a 3s segment */
+  --up: #53D337;
+  --down: #F46C22;
   --fs-xs: 10px;
   --fs-sm: 12px;
   --fs-base: 14px;
