@@ -6,7 +6,7 @@
     <h1>Team shot mix</h1>
     <div class="sub">{{ season_label(season) }} regular season{% if window %} · each team's last {{ window }} games{% endif %} · how each team's field goals split between 2s and 3s</div>
   </div>
-  {{ season_picker(seasons, season, '/', page, window) }}
+  {{ season_picker(seasons, season, '/teams/', page, window) }}
 </div>
 
 <div class="filters">

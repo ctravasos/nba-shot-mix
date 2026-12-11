@@ -188,3 +188,54 @@ td.own { font-weight: 600; }
 /* Players tab: two Change columns side by side need the extra width */
 .page-content.wide { max-width: 2000px; }
 td.imp .swing-track.swing-big { margin: 0 8px; }
+
+/* Today page + matchup page (from NBA Sub Patterns) */
+.matchup-header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.matchup-team { display: flex; align-items: center; gap: 12px; color: var(--text); padding: 8px; border-radius: var(--radius);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team-c) 45%, var(--surface)), var(--surface)); }
+.matchup-team:hover { text-decoration: none; filter: brightness(1.15); }
+.matchup-home { flex-direction: row-reverse; text-align: right;
+  background: linear-gradient(270deg, color-mix(in srgb, var(--team-c) 45%, var(--surface)), var(--surface)); }
+.matchup-at { display: flex; flex-direction: column; align-items: center; font-weight: 700; font-size: var(--fs-lg); }
+.matchup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+@media (max-width: 700px) { .matchup-header { grid-template-columns: 1fr; } }
+.game-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+a.game-card { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; color: var(--text);
+  background: var(--surface); border: 1px solid var(--surface-2); border-radius: 8px; }
+a.game-card:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); }
+.game-status { font-size: var(--fs-base); font-weight: 600; color: var(--accent); }
+.game-team { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: var(--radius);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team-c) 35%, var(--surface)), var(--surface)); }
+.game-team img { width: 52px; height: 52px; }
+.game-team-name { display: flex; flex-direction: column; }
+.game-team-name .full { font-size: 20px; font-weight: 700; }
+.game-team .score { margin-left: auto; font-size: 24px; font-weight: 700; }
+.game-cta { font-size: var(--fs-sm); color: var(--text-secondary); text-align: right; }
+a.game-card:hover .game-cta { color: var(--accent); }
+@media (max-width: 960px) { .matchup-row { grid-template-columns: 1fr; } }
+.day-label { margin: 8px 0 12px; font-size: var(--fs-lg); color: var(--text-secondary); font-weight: 600; }
+.game-status { color: var(--text); }
+a.game-card:hover { border-color: var(--text-secondary); }
+.game-mix { width: 150px; margin-left: auto; }
+.game-mix .mix { min-width: 0; height: 18px; }
+.game-team .score { margin-left: 12px; min-width: 34px; text-align: right; }
+.matchup-card { padding-bottom: 14px; }
+.matchup-table td:first-child { min-width: 170px; }
+.matchup-table .mix-col { min-width: 180px; }
+.block { display: block; font-size: var(--fs-xs); }
+.inj-head { font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); margin: 16px 0 6px; }
+.inj-table td { font-size: var(--fs-sm); }
+.inj-status { font-weight: 700; }
+.inj-out td.name { color: var(--text); }
+.s-out { color: #f07070; }
+.s-doubtful { color: #f18a59; }
+.s-questionable, .s-day-to-day { color: #fbb315; }
+.combo-link { display: inline-block; margin-top: 12px; }
+.combo-delta { font-weight: 800; }
+.combo-row-sel td { font-weight: 700; }
+.combo-row-diff td { border-top: 2px solid var(--border); font-weight: 700; }
+.nowrap { white-space: nowrap; }
+.n-out { color: #f07070; font-weight: 600; }
+.game-team-name .full { white-space: nowrap; }
+.matchup-card .to-card-head { display: flex; justify-content: space-between; align-items: baseline;
+  background: color-mix(in srgb, var(--team-c, #343C48) 45%, var(--surface)); }

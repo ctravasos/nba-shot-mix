@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_macros.html" import mix_bar %}
+{% block content %}
+<div class="page-header matchup-header">
+  {% for side in ('away', 'home') %}
+  {% set t = g[side] %}
+  <a class="matchup-team matchup-{{ side }}" href="{{ url('teams/' ~ t.abbr ~ '/', CURRENT_SEASON, none) }}" style="--team-c: {{ t.c2 or 'var(--surface)' }}">
+    {% if t.logo %}<img class="team-logo" src="{{ t.logo }}" alt="">{% endif %}
+    <div>
+      <h1>{{ t.name }}</h1>
+      <div class="sub">{{ t.record or '' }} · {{ 'Away' if side == 'away' else 'Home' }}{% if g.started %} · {{ t.score }}{% endif %}</div>
+    </div>
+  </a>
+  {% if side == 'away' %}<div class="matchup-at"><span>@</span><span class="muted">{{ g.status }}</span></div>{% endif %}
+  {% endfor %}
+</div>
+
+<p class="hint"><b>Season</b> = the team's split all season. <b>Without listed-out players</b> = only the time none of the players marked Out or Doubtful
+  was on the floor, which is closest to how the team will look tonight. <b>Change</b> = which way that moves the split.
+  {{ season_label(CURRENT_SEASON) }} regular season.</p>
+
+<div class="matchup-row">
+  {% for side in ('away', 'home') %}
+  {% set t = g[side] %}
+  <div class="to-card matchup-card" style="{{ colors_style(t.colors) }}">
+    <div class="to-card-head" style="--team-c: {{ t.c2 }}"><span class="to-label">{{ t.short }}</span><span class="to-meta">{{ 'Away' if side == 'away' else 'Home' }}</span></div>
+    {% if t.season %}
+    <table class="stat-table matchup-table">
+      <thead><tr><th></th><th class="mix-col">FGA <span class="th-sub">2s | 3s</span></th><th class="mix-col">FGM <span class="th-sub">2s | 3s</span></th></tr></thead>
+      <tbody>
+        <tr><td>Season</td><td class="mix-col">{{ mix_bar(t.season.fga2, t.abbr ~ ' season FGA') }}</td><td class="mix-col">{{ mix_bar(t.season.fgm2, t.abbr ~ ' season FGM') }}</td></tr>
+        {% if t.out_ids %}
+          {% if t.without %}
+          <tr class="combo-row-sel"><td><b>Without listed-out players</b><span class="muted block">{{ t.without.mins|round|int }} min · {{ t.without.fga }} FGA</span></td>
+            <td class="mix-col">{{ mix_bar(t.without.fga2, t.abbr ~ ' without FGA') }}</td><td class="mix-col">{{ mix_bar(t.without.fgm2, t.abbr ~ ' without FGM') }}</td></tr>
+          <tr class="combo-row-diff"><td>Change</td>
+            {% for k in ('fga2', 'fgm2') %}
+            {% set x = t.without[k] - t.season[k] %}
+            <td>{% if round(x * 100, 1) == 0 %}0.0%{% else %}<span class="combo-delta">{{ pts(x|abs) }} {{ '2s' if x > 0 else '3s' }}</span>{% endif %}</td>
+            {% endfor %}
+          </tr>
+          {% else %}
+          <tr><td colspan="3" class="muted">The team hasn't played without all of its listed-out players this season.</td></tr>
+          {% endif %}
+        {% endif %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No data for this team yet.</p>
+    {% endif %}
+
+    <h3 class="inj-head">Injury report</h3>
+    {% if t.injuries %}
+    <table class="mini inj-table">
+      <tbody>
+      {% for i in t.injuries %}
+        <tr class="{{ 'inj-out' if i.out }}">
+          <td class="name">{{ i.name }}</td>
+          <td class="inj-status s-{{ i.status|lower|replace(' ', '-') }}">{{ i.status }}</td>
+          <td class="muted">{{ i.detail }}</td>
+          <td class="num">{% if i.swing is not none %}<span title="Season change in the team's FGA split with him on the floor">{{ pts(i.swing|abs) }} {{ '2s' if i.swing > 0 else '3s' }}</span>{% else %}<span class="muted" title="Hasn't played for this team this season">–</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">Nobody listed.</p>
+    {% endif %}
+    {% if t.season %}
+    <a class="pill combo-link" href="{{ url('teams/' ~ t.abbr ~ '/', CURRENT_SEASON, none) }}#{% if t.out_ids %}off={{ t.out_ids|join(',') }}{% else %}combine{% endif %}">Try combinations for {{ t.abbr }} →</a>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+<p class="hint notes">Injury report from ESPN at build time (several times a day). Out and Doubtful count as not playing; Questionable and Day-To-Day are listed but still count as playing.
+  The number on each injured player = how his season on/off moves the team's FGA split.</p>
+{% endblock %}

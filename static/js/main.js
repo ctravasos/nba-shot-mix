@@ -40,8 +40,9 @@ document.querySelectorAll("table.sortable").forEach((table) => {
 
 function applyFilters(tableName) {
   const input = document.querySelector(`[data-filter-table="${tableName}"]`);
-  const mpgInput = document.querySelector(`[data-min-mpg="${tableName}"]`);
-  const minMpg = mpgInput ? parseFloat(mpgInput.value) || 0 : 0;
+  const mpgGroup = document.querySelector(`[data-min-mpg="${tableName}"]`);
+  const activeMpg = mpgGroup && mpgGroup.querySelector(".pill.active");
+  const minMpg = activeMpg ? parseFloat(activeMpg.dataset.mpg) || 0 : 0;
   const q = input ? input.value.trim().toLowerCase() : "";
   let shown = 0;
   const rows = document.querySelectorAll(`table[data-table="${tableName}"] tbody tr`);
@@ -54,17 +55,26 @@ function applyFilters(tableName) {
   });
   const count = document.querySelector(`[data-count="${tableName}"]`);
   if (count) count.textContent = `${shown} players`;
-  if (mpgInput) localStorage.setItem(`minmpg2:${tableName}`, mpgInput.value);
+  if (activeMpg) localStorage.setItem(`minmpg3:${tableName}`, activeMpg.dataset.mpg);
 }
 
-document.querySelectorAll("[data-min-mpg]").forEach((el) => {
-  const saved = localStorage.getItem(`minmpg2:${el.dataset.minMpg}`);
-  if (saved !== null) el.value = saved;
+// MPG pills: one active at a time; remembered per table
+document.querySelectorAll("[data-min-mpg]").forEach((group) => {
+  const name = group.dataset.minMpg;
+  const pills = [...group.querySelectorAll(".pill")];
+  const saved = localStorage.getItem(`minmpg3:${name}`);
+  if (saved !== null && pills.some((p) => p.dataset.mpg === saved)) {
+    pills.forEach((p) => p.classList.toggle("active", p.dataset.mpg === saved));
+  }
+  pills.forEach((p) => p.addEventListener("click", () => {
+    pills.forEach((q) => q.classList.toggle("active", q === p));
+    applyFilters(name);
+  }));
 });
 
 document.querySelectorAll("[data-filter-table], [data-min-mpg]").forEach((el) => {
   const name = el.dataset.filterTable || el.dataset.minMpg;
-  el.addEventListener("input", () => applyFilters(name));
+  if (el.dataset.filterTable) el.addEventListener("input", () => applyFilters(name));
   applyFilters(name);
 });
 
@@ -89,4 +99,14 @@ if (tip) {
     tip.style.left = `${x}px`;
     tip.style.top = `${e.clientY + 16}px`;
   });
+}
+
+// Today page: the build ships yesterday / today / tomorrow; show the visitor's current
+// Eastern-time date (falls back to the latest earlier day, then the first).
+const days = [...document.querySelectorAll("section.day[data-date]")];
+if (days.length) {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+  const pick = days.find((d) => d.dataset.date === today)
+    || days.filter((d) => d.dataset.date <= today).pop() || days[0];
+  days.forEach((d) => { d.hidden = d !== pick; });
 }

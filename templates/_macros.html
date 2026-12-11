@@ -17,6 +17,10 @@
 
 {# Stacked 2s | 3s bar: two = share of 2s (0-1). Labels "2s 55%" / "3s 45%" inside the segments.
    Colours come from --c2 / --c3 (league green/orange by default; team colours on team pages). #}
+{% macro mix_bar_inline(two) -%}
+<div class="mix"><span class="mix-2" style="width: {{ (two * 100)|round(1) }}%">{{ two|pct0 }}</span><span class="mix-3" style="width: {{ ((1 - two) * 100)|round(1) }}%">{{ (1 - two)|pct0 }}</span></div>
+{%- endmacro %}
+
 {% macro mix_bar(two, title) -%}
 {% if two is not none %}
 <div class="mix" data-tip="{{ title }}: 2s {{ two|pct1 }} | 3s {{ (1 - two)|pct1 }}">

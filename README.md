@@ -8,7 +8,10 @@ Current season plus the prior five, rebuilt automatically every morning from fre
 
 ## What's on the site
 
+- **Today**: yesterday / today / tomorrow's games; matchup pages with injuries and each team's split without its players who are out.
 - **Teams**: every team's FGA and FGM 2s share, 2P% / 3P%, plus the league's biggest on/off swings.
+- **Combine players** (team pages): pick up to 5 players On / Off and get the team's split for exactly that situation.
+- **Games filter**: Season or each team's last 5 / 10 / 15 / 20 games, on every page.
 - **Team pages**: team totals vs league, then each player's With / Without / Impact, for attempts or makes.
 - **Players**: every player-team stint with 300+ minutes, sortable by impact.
 
@@ -36,6 +39,8 @@ static site, vanilla JS/CSS, deployed with GitHub Actions to GitHub Pages on a d
 | [`shotmix/data.py`](shotmix/data.py) | downloads play-by-play, rebuilds lineups, counts 2s/3s on and off for every player |
 | [`shotmix/stats.py`](shotmix/stats.py) | team tables, on/off splits, impact, leaders |
 | [`shotmix/build.py`](shotmix/build.py) | renders `templates/` into `site/` |
+| [`shotmix/today.py`](shotmix/today.py) | ESPN scoreboard + injury reports for the Today page |
+| [`shotmix/colors.py`](shotmix/colors.py) | official team colour palettes |
 | [`shotmix/config.py`](shotmix/config.py) | seasons, minute and sample-size thresholds |
 | [`run.py`](run.py) | CLI: `update`, `build`, `serve` |
 | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) | daily rebuild and deploy |

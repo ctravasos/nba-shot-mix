@@ -1,0 +1,34 @@
+/* Team page: Combine players */
+.combo { display: grid; grid-template-columns: minmax(300px, 400px) 1fr; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .combo { grid-template-columns: 1fr; } }
+.combo-picker { background: var(--surface); border: 1px solid var(--surface-2); border-radius: var(--radius); padding: 10px;
+  display: flex; flex-direction: column; gap: 8px; }
+.combo-search { width: 100%; }
+.combo-list { max-height: 460px; overflow-y: auto; }
+.combo-player { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 6px; border-radius: 4px; }
+.combo-player:hover { background: var(--surface-hover); }
+.combo-player.picked { background: color-mix(in srgb, var(--c2) 20%, var(--surface)); }
+.combo-player.locked .combo-seg button:not(.active) { opacity: .35; pointer-events: none; }
+.combo-name { font-weight: 600; font-size: var(--fs-sm); }
+.combo-name .muted { font-size: var(--fs-xs); margin-left: 4px; }
+.combo-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; flex-shrink: 0; }
+.combo-seg button { background: var(--surface-2); color: var(--text-secondary); border: 0; padding: 3px 10px;
+  font: 600 var(--fs-xs) var(--font); cursor: pointer; }
+.combo-seg button + button { border-left: 1px solid var(--border); }
+.combo-seg button.active[data-state="on"] { background: var(--c2); color: var(--t2); }
+.combo-seg button.active[data-state="off"] { background: var(--c3); color: var(--t3); }
+.combo-seg button.active[data-state="any"] { background: #343C48; color: var(--text); }
+.combo-clear { align-self: flex-start; }
+.combo-result { display: flex; flex-direction: column; gap: 10px; }
+.combo-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: #343C48; color: var(--text); border: 1px solid #9BA4B4; border-radius: 999px; padding: 4px 10px;
+  font: 600 var(--fs-sm) var(--font); cursor: pointer; }
+.chip-on { border-color: var(--c2); }
+.chip-off { border-color: var(--c3); }
+.combo-sample { font-size: var(--fs-sm); color: var(--text-secondary); }
+.combo-sample b { color: var(--text); }
+.warn { color: #fbb315; font-weight: 600; }
+.combo-table td:first-child { min-width: 150px; }
+.combo-table td.mix-col, .combo-table td[class$="-fga"], .combo-table td[class$="-fgm"] { min-width: 220px; }
+.combo-row-sel td { font-weight: 700; }
+.combo-row-diff td { border-top: 2px solid var(--border); font-weight: 700; }

@@ -113,6 +113,8 @@ def extract_season(season: int) -> None:
     on_shots: dict[tuple, np.ndarray] = {}  # (team, player, game) -> [fga2, fga3, fgm2, fgm3]
     team_shots: dict[tuple, np.ndarray] = {}  # (team, game) -> [fga2, fga3, fgm2, fgm3]
     team_games: dict[int, set] = {}
+    shot_rows: list[tuple] = []    # (team, game, value 2/3, made, five player ids)
+    stint_rows: list[tuple] = []   # (team, game, seconds, five player ids) - time with an unchanged five
     game_date = dict(zip(pbp.game_id, pbp.game_date.astype(str).str[:10]))
     bad_lineup_shots = total_shots = 0
 
@@ -162,6 +164,8 @@ def extract_season(season: int) -> None:
                 now = cols["start_quarter_seconds_remaining"][i]
                 if now == now:
                     for t, five in on.items():
+                        if last - now > 0:
+                            stint_rows.append((t, gid, last - now, tuple(sorted(five))))
                         for a in five:
                             secs[(t, a, gid)] = secs.get((t, a, gid), 0.0) + (last - now)
                     last = now
@@ -181,6 +185,7 @@ def extract_season(season: int) -> None:
                 total_shots += 1
                 if len(on[t]) != 5:
                     bad_lineup_shots += 1
+                shot_rows.append((t, gid, k + 2, made, tuple(sorted(on[t]))))
                 team_shots[(t, gid)][k] += 1
                 if made:
                     team_shots[(t, gid)][k + 2] += 1
@@ -190,6 +195,8 @@ def extract_season(season: int) -> None:
                     if made:
                         arr[k + 2] += 1
         for t, five in on.items():
+            if last > 0:
+                stint_rows.append((t, gid, last, tuple(sorted(five))))
             for a in five:
                 secs[(t, a, gid)] = secs.get((t, a, gid), 0.0) + last
         prev_end = {t: set(v) for t, v in on.items()}
@@ -201,6 +208,14 @@ def extract_season(season: int) -> None:
                      "fga2": int(shots[0]), "fga3": int(shots[1]), "fgm2": int(shots[2]), "fgm3": int(shots[3])})
     PROCESSED.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(rows).to_parquet(PROCESSED / f"onoff_games_{season}.parquet", index=False)
+
+    # Lineup-level tables for the player-combination tool and "team without X" (lineups as id lists)
+    pd.DataFrame(shot_rows, columns=["team_id", "game_id", "value", "made", "five"]).assign(
+        five=lambda d: d.five.map(list), game_id=lambda d: d.game_id.astype(int)
+    ).to_parquet(PROCESSED / f"shots_{season}.parquet", index=False)
+    pd.DataFrame(stint_rows, columns=["team_id", "game_id", "secs", "five"]).assign(
+        five=lambda d: d.five.map(list), game_id=lambda d: d.game_id.astype(int)
+    ).to_parquet(PROCESSED / f"stints_{season}.parquet", index=False)
 
     pd.DataFrame([{"team_id": t, "game_id": int(g), "game_date": game_date[g], "fga2": int(v[0]),
                    "fga3": int(v[1]), "fgm2": int(v[2]), "fgm3": int(v[3])} for (t, g), v in team_shots.items()]

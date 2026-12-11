@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import mix_bar_inline %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Today</h1>
+    <div class="sub">{{ season_label(CURRENT_SEASON) }} · tap a game for both teams' 2s | 3s split, who's out, and what each team looks like without them</div>
+  </div>
+</div>
+
+{% for d in days %}
+<section class="day" data-date="{{ d.date }}" {{ '' if d.is_build_day else 'hidden' }}>
+  <h2 class="day-label">{{ d.label }}</h2>
+  {% if d.games %}
+  <div class="game-strip">
+    {% for g in d.games %}
+    <a class="game-card" href="{{ base }}/games/{{ g.id }}/">
+      <div class="game-status">{{ g.status }}</div>
+      {% for side in ('away', 'home') %}
+      {% set t = g[side] %}
+      <div class="game-team" style="--team-c: {{ t.c2 or 'var(--surface-2)' }}; {{ colors_style(t.colors) if t.colors }}">
+        {% if t.logo %}<img src="{{ t.logo }}" alt="">{% endif %}
+        <div class="game-team-name">
+          <span class="full">{{ t.short }}</span>
+          <span class="muted nowrap">{{ t.record or t.abbr }}{% if t.n_out %} · <span class="n-out">{{ t.n_out }} out</span>{% endif %}</span>
+        </div>
+        {% if t.fga2 is not none %}<div class="game-mix">{{ mix_bar_inline(t.fga2) }}</div>{% endif %}
+        <span class="score">{{ t.score if g.started else '' }}</span>
+      </div>
+      {% endfor %}
+      <div class="game-cta">View matchup →</div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No games.</p>
+  {% endif %}
+</section>
+{% endfor %}
+<p class="hint notes">Bars = each team's season FGA split, 2s | 3s.</p>
+{% endblock %}

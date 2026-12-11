@@ -86,5 +86,44 @@
 {% endfor %}
 <p class="hint notes">Players with at least {{ min_team }} minutes for this team. Traded players show only their time with this team.
   Bars: team primary colour = 2s, secondary = 3s.</p>
+
+<h2 id="combine">Combine players</h2>
+<p class="hint">Pick up to 5 players and set each to <b>On</b> (on the floor) or <b>Off</b> (on the bench). The team's 2s | 3s split is
+  recalculated for exactly the time that matches, for example Curry on and Green off, or a full five-man lineup. Players left on <b>Any</b> don't matter.
+  Uses the same games as the Games filter above. The selection is saved in the page link, so you can share it.</p>
+<div class="combo" data-combo>
+  <div class="combo-picker">
+    <input type="search" class="filter-input combo-search" placeholder="Search players…">
+    <div class="combo-list">
+      {% for p in t.players %}
+      <div class="combo-player" data-pid="{{ p.id }}" data-search="{{ p.name|lower }}">
+        <span class="combo-name">{{ p.name }} <span class="muted">{{ p.pos }} · {{ '%.1f'|format(p.mpg) }} MPG</span></span>
+        <span class="combo-seg">
+          <button type="button" data-state="on">On</button><button type="button" data-state="any" class="active">Any</button><button type="button" data-state="off">Off</button>
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    <button type="button" class="pill combo-clear">Clear</button>
+  </div>
+  <div class="combo-result">
+    <div class="combo-chips"></div>
+    <div class="combo-empty muted">Set a player to On or Off to see the team's split in that situation.</div>
+    <div class="combo-out" hidden>
+      <div class="combo-sample"></div>
+      <table class="stat-table combo-table">
+        <thead><tr><th></th><th class="mix-col">FGA <span class="th-sub">2s | 3s</span></th><th class="mix-col">FGM <span class="th-sub">2s | 3s</span></th><th>2P%</th><th>3P%</th><th>FG%</th></tr></thead>
+        <tbody>
+          <tr class="combo-row-sel"><td><b>This combination</b></td><td class="c-fga"></td><td class="c-fgm"></td><td class="c-p2"></td><td class="c-p3"></td><td class="c-fg"></td></tr>
+          <tr class="combo-row-team"><td>Team average</td><td class="t-fga"></td><td class="t-fgm"></td><td class="t-p2"></td><td class="t-p3"></td><td class="t-fg"></td></tr>
+          <tr class="combo-row-diff"><td>Change</td><td class="d-fga"></td><td class="d-fgm"></td><td class="d-p2"></td><td class="d-p3"></td><td class="d-fg"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script type="application/json" id="lineup-data">{{ lineups|tojson }}</script>
+<link rel="stylesheet" href="{{ base }}/static/css/combine.css?v={{ build_id }}" />
+<script src="{{ base }}/static/js/combine.js?v={{ build_id }}" defer></script>
 </div>
 {% endblock %}

@@ -13,9 +13,12 @@
 <div class="filters">
   {{ window_picker(page, season, window) }}
   <input type="search" class="filter-input" data-filter-table="players" placeholder="Filter by player or team…">
-  <label class="mpg-filter">Min MPG
-    <input type="number" min="0" max="48" step="1" value="{{ DEFAULT_MIN_MPG }}" data-min-mpg="players">
-  </label>
+  <div class="pill-group window-picker mpg-picker" data-min-mpg="players">
+    <span class="picker-label">MPG</span>
+    {% for m in (0, 24, 16, 12, 8) %}
+    <button type="button" class="pill {{ 'active' if m == 0 }}" data-mpg="{{ m }}">{{ 'All' if m == 0 else m ~ '+' }}</button>
+    {% endfor %}
+  </div>
   <span class="muted" data-count="players"></span>
 </div>
 <p class="hint">Sorted by the biggest swing in the team's makes (FGM) split, either way. <b>On floor</b> / <b>Off floor</b> = the team's 2s | 3s split with him on / off the court.

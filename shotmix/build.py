@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import stats
+from . import stats, today
 from .config import (CURRENT_SEASON, DEFAULT_MIN_MPG, WINDOWS, MIN_MINUTES_LEAGUE, MIN_MINUTES_TEAM, SMALL_SAMPLE_FGA,
                      season_label)
 from .data import ROOT
@@ -149,6 +149,42 @@ def write(path: str, template: str, **ctx) -> None:
     out.write_text(env.get_template(template).render(**ctx), encoding="utf-8")
 
 
+def _game_side(t: dict, inj: list[dict], by_abbr: dict, players: dict) -> dict:
+    """One team on the Today / matchup page: season split, injuries, split without the players out."""
+    team = by_abbr.get(t["abbr"])
+    side = {**t, "injuries": inj, "n_out": sum(i["out"] for i in inj),
+            "colors": team["colors"] if team else None, "c2": team["colors"]["c2"] if team else None,
+            "fga2": team["fga2"] if team else None, "season": team, "without": None, "out_ids": []}
+    if not team:
+        return side
+    swing = {p["id"]: p["imp_fga"] for p in players.get(t["abbr"], [])}
+    for i in inj:
+        i["swing"] = swing.get(i["id"])
+    side["out_ids"] = [i["id"] for i in inj if i["out"] and i["id"] in swing]
+    if side["out_ids"]:
+        side["without"] = stats.without(CURRENT_SEASON, t["abbr"], side["out_ids"])
+    return side
+
+
+def build_today(common: dict) -> None:
+    """Home page: yesterday / today / tomorrow's games; one matchup page per game."""
+    teams = stats.teams_table(CURRENT_SEASON)
+    by_abbr = {t["abbr"]: t for t in teams}
+    players: dict[str, list] = {}
+    for p in stats.player_rows(CURRENT_SEASON):
+        players.setdefault(p["team"]["abbr"], []).append(p)
+    ctx = {**common, "season": CURRENT_SEASON, "window": None}
+    days = today.slate()
+    for d in days:
+        for g in d["games"]:
+            inj = today.injuries(g["id"])
+            for s in ("away", "home"):
+                g[s] = _game_side(g[s], inj.get(g[s]["abbr"], []), by_abbr, players)
+            write(f"games/{g['id']}", "game.html", page="", g=g, active="today", **ctx)
+    write("", "today.html", page="", days=days, active="today", **ctx)
+    print(f"  today: {sum(len(d['games']) for d in days)} games over 3 days")
+
+
 def build() -> None:
     if SITE.exists():
         shutil.rmtree(SITE)
@@ -168,7 +204,7 @@ def build() -> None:
             league = stats.league_row(season, window)
             by_fga = sorted(teams, key=lambda t: -t["fga2"])
             by_fgm = sorted(teams, key=lambda t: -t["fgm2"])
-            write(f"{wp}{sp}", "index.html", page="", teams=[league] + teams, league=league,
+            write(f"{wp}teams/{sp}", "index.html", page="teams/", teams=[league] + teams, league=league,
                   leaders=stats.leaders(season, window=window), active="teams", **ctx)
             write(f"{wp}players/{sp}", "players.html", page="players/",
                   players=stats.league_players(season, "fgm", window), active="players", **ctx)
@@ -178,7 +214,9 @@ def build() -> None:
                 tp["rank_fgm"] = by_fgm.index(t) + 1
                 tp["colors"] = t["colors"]
                 write(f"{wp}teams/{t['abbr']}/{sp}", "team.html", page=f"teams/{t['abbr']}/", t=tp, league=league,
+                      lineups=stats.lineup_table(season, t["abbr"], window),
                       n_teams=len(teams), active="teams", **ctx)
         print(f"  {season_label(season)}: {len(teams)} teams x {len(WINDOWS)} windows")
+    build_today(common)
     write("about", "about.html", active="about", **common)
     print(f"  built -> {SITE}")

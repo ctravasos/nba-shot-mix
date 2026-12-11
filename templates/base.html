@@ -12,12 +12,13 @@
 <nav class="navbar">
   {% set nav_season = season if season is defined else CURRENT_SEASON %}
   {% set nav_window = window if window is defined else none %}
-  <a href="{{ url('', nav_season, nav_window) }}" class="nav-logo">
+  <a href="{{ base }}/" class="nav-logo">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M2 12h20M12 2v20M4.5 4.5c3 3 3 12 0 15M19.5 4.5c-3 3-3 12 0 15" stroke="#000" stroke-width="1.25" fill="none"/></svg>
     <span>NBA Shot Mix</span>
   </a>
   <div class="nav-tabs">
-    <a href="{{ url('', nav_season, nav_window) }}" class="nav-tab {{ 'active' if active == 'teams' }}">Teams</a>
+    <a href="{{ base }}/" class="nav-tab {{ 'active' if active == 'today' }}">Today</a>
+    <a href="{{ url('teams/', nav_season, nav_window) }}" class="nav-tab {{ 'active' if active == 'teams' }}">Teams</a>
     <a href="{{ url('players/', nav_season, nav_window) }}" class="nav-tab {{ 'active' if active == 'players' }}">Players</a>
     <a href="{{ base }}/about/" class="nav-tab {{ 'active' if active == 'about' }}">How it works</a>
   </div>

@@ -178,3 +178,59 @@ def leaders(season: int, n: int = 10, window: int | None = None) -> dict:
                       key=lambda r: r[key])
         out[basis] = {"threes": pool[:n], "twos": pool[::-1][:n]}
     return out
+
+
+@functools.cache
+def _lineups_raw(season: int):
+    return (pd.read_parquet(PROCESSED / f"shots_{season}.parquet"),
+            pd.read_parquet(PROCESSED / f"stints_{season}.parquet"))
+
+
+def lineup_table(season: int, abbr: str, window: int | None = None) -> dict:
+    """Every five-man unit a team used (in the window) with its shots and minutes, for the in-browser
+    combination tool: {"players": {id: name}, "units": [[ [ids], secs, fga2, fga3, fgm2, fgm3 ], ...]}.
+    Any on/off combination is a sum over the units that match it."""
+    shots, stints = _lineups_raw(season)
+    _, totals, players, teams = load(season, window)
+    tid = int(teams.loc[teams.abbr == abbr, "team_id"].iat[0])
+    games = set(_window_games(season, window).get(tid, []))
+    sh = shots[(shots.team_id == tid) & shots.game_id.isin(games)]
+    st = stints[(stints.team_id == tid) & stints.game_id.isin(games)]
+    key = lambda f: ",".join(map(str, f))
+    units: dict[str, list] = {}
+    for f, sec in zip(st.five, st.secs):
+        u = units.setdefault(key(f), [list(map(int, f)), 0.0, 0, 0, 0, 0])
+        u[1] += float(sec)
+    for f, v, m in zip(sh.five, sh.value, sh.made):
+        u = units.setdefault(key(f), [list(map(int, f)), 0.0, 0, 0, 0, 0])
+        u[2 if v == 2 else 3] += 1
+        if m:
+            u[4 if v == 2 else 5] += 1
+    for u in units.values():
+        u[1] = round(u[1])
+    names = players[players.team_id == tid].set_index("player_id")["name"].to_dict()
+    return {"players": {int(k): v for k, v in names.items()}, "units": list(units.values())}
+
+
+@functools.cache
+def _window_games(season: int, window: int | None) -> dict:
+    """team id -> game ids in the window (each team's last `window` games, or all)."""
+    _, team_g, _, _, _ = _raw(season)
+    g = team_g.sort_values(["team_id", "game_date", "game_id"])
+    if window:
+        g = g.groupby("team_id").tail(window)
+    return g.groupby("team_id").game_id.apply(list).to_dict()
+
+
+def without(season: int, abbr: str, out_ids: list[int], window: int | None = None) -> dict | None:
+    """Team split over the time none of `out_ids` was on the floor (what the team looks like without
+    them). None if the team never played without all of them in the window."""
+    units = lineup_table(season, abbr, window)["units"]
+    out = set(out_ids)
+    a2 = a3 = m2 = m3 = secs = 0
+    for five, sec, x2, x3, y2, y3 in units:
+        if out.isdisjoint(five):
+            secs += sec; a2 += x2; a3 += x3; m2 += y2; m3 += y3
+    if not a2 + a3:
+        return None
+    return {**_split(a2, a3, m2, m3), "mins": secs / 60}
