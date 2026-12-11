@@ -38,9 +38,9 @@
 {% if x is none %}<td class="imp muted-cell q-start" data-v="0">–</td>
 {% else %}
 {% set kind = '2' if x > 0 else '3' %}
-{% set dir = 'up' if x > 0 else 'down' %}
+{% set dir = 'down' if x > 0 else 'up' %}  {# 2s left, 3s right #}
 {% set w = [x|abs * 100 / (SWING_SCALE if big else IMPACT_SCALE) * 50, 50]|min %}
-{% set txt = '0.0%' if round(x * 100, 1) == 0 else pts(x|abs) ~ ' ' ~ kind ~ 's' %}
+{% set txt = '0.0%' if round(x * 100, 1) == 0 else pts(x|abs) %}
 <td class="imp q-start" data-v="{{ '%.4f'|format(x) }}"
     data-tip="{{ label }}: team's {{ kind }}s share is {{ pts(x|abs)|replace('+', '') }} higher with him on the floor{{ ' · small sample' if small }}">
 {% if big %}
@@ -50,10 +50,12 @@
     {% if w < LABEL_FIT %}<span class="out-label k{{ kind }}" style="{{ 'left' if dir == 'up' else 'right' }}: calc(50% + {{ w|round(1) }}% + 6px)">{{ txt }}</span>{% endif %}
   </div>
 {% else %}
-  <div class="imp-wrap"><div class="imp-track">
-    <span class="imp-bar imp-{{ kind }} {{ dir }}" style="width: {{ w|round(1) }}%"></span>
+  {# Number sits on the bar's own side: left of the axis for 2s, right for 3s #}
+  <div class="imp-wrap swing-small">
+    <span class="imp-num swing-num left">{% if kind == '2' %}<span class="swing-kind k2">{{ txt }}</span>{% endif %}</span>
+    <div class="imp-track"><span class="imp-bar imp-{{ kind }} {{ dir }}" style="width: {{ w|round(1) }}%"></span></div>
+    <span class="imp-num swing-num">{% if kind == '3' %}<span class="swing-kind k3">{{ txt }}</span>{% endif %}</span>
   </div>
-  <span class="imp-num swing-num"><span class="swing-kind k{{ kind }}">{{ txt }}</span></span></div>
 {% endif %}
 </td>
 {% endif %}

@@ -181,3 +181,5 @@ td.own { font-weight: 600; }
 .out-label { position: absolute; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 800; white-space: nowrap; }
 .out-label.k2 { color: color-mix(in srgb, var(--c2) 80%, #fff); }
 .out-label.k3 { color: var(--c3); }
+.swing-small .swing-num { min-width: 58px; }
+.swing-small .swing-num.left { text-align: right; }
