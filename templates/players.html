@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import season_picker, swing_cell %}
+{% block main_class %}wide{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
@@ -37,10 +38,10 @@
       <th data-sort="num">Min</th>
       <th data-sort="num" class="q-start" title="Team FGA split with him on the court (sorts by 2s)">On floor <span class="th-sub">2s | 3s</span></th>
       <th data-sort="num" title="Team FGA split with him off the court (sorts by 2s)">Off floor <span class="th-sub">2s | 3s</span></th>
-      <th data-sort="num" class="imp-col q-start" title="How the team's split moves with him on the floor (sorts more 2s high to more 3s low)">Change <span class="th-sub">more 2s ← &nbsp; → more 3s</span></th>
+      <th data-sort="num" class="swing-col q-start" title="How the team's split moves with him on the floor (sorts more 2s high to more 3s low)">Change <span class="th-sub">more 2s ← &nbsp; → more 3s</span></th>
       <th data-sort="num" class="q-start">On floor <span class="th-sub">2s | 3s</span></th>
       <th data-sort="num">Off floor <span class="th-sub">2s | 3s</span></th>
-      <th data-sort="num" class="imp-col q-start" title="How the team's split moves with him on the floor (sorts more 2s high to more 3s low)">Change <span class="th-sub">more 2s ← &nbsp; → more 3s</span></th>
+      <th data-sort="num" class="swing-col q-start" title="How the team's split moves with him on the floor (sorts more 2s high to more 3s low)">Change <span class="th-sub">more 2s ← &nbsp; → more 3s</span></th>
       <th data-sort="num" class="q-start" title="His own field-goal attempts: 2s | 3s">Own FGA <span class="th-sub">2s | 3s</span></th>
     </tr>
   </thead>
@@ -56,7 +57,7 @@
       {% set x = p['imp_' ~ basis] %}
       <td class="q-start" data-v="{{ p.on[basis ~ '2'] }}">{{ p.on[basis ~ '2']|pct0 }} | {{ (1 - p.on[basis ~ '2'])|pct0 }}</td>
       <td data-v="{{ p.off[basis ~ '2'] }}">{{ p.off[basis ~ '2']|pct0 }} | {{ (1 - p.off[basis ~ '2'])|pct0 }}</td>
-      {{ swing_cell(x, p.small, p.name ~ ' ' ~ basis|upper) }}
+      {{ swing_cell(x, p.small, p.name ~ ' ' ~ basis|upper, big=true) }}
       {% endfor %}
       <td class="q-start" data-v="{{ p.own_fga2 or 0 }}">{{ (p.own_fga2|pct0 ~ ' | ' ~ (1 - p.own_fga2)|pct0) if p.own_fga2 is not none else '–' }}</td>
     </tr>

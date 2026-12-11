@@ -41,7 +41,7 @@
 {% else %}
 {% set kind = '2' if x > 0 else '3' %}
 {% set dir = 'down' if x > 0 else 'up' %}
-{% set w = [x|abs * 100 / (SWING_SCALE if big else IMPACT_SCALE) * 50, 50]|min * (0.72 if not big else 0.88) %}
+{% set w = [x|abs * 100 / (SWING_SCALE if big else IMPACT_SCALE) * 50, 50]|min * (0.72 if not big else 0.74) %}
 <td class="imp q-start" data-v="{{ '%.4f'|format(x) }}"
     data-tip="{{ label }}: team's {{ kind }}s share is {{ pts(x|abs)|replace('+', '') }} higher with him on the floor{{ ' · small sample' if small }}">
   <div class="swing-track {{ 'swing-big' if big else 'swing-mid' }}">

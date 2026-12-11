@@ -21,7 +21,7 @@
   </div>
   <div class="nav-refresh"><span>Updated</span> {{ updated }}</div>
 </nav>
-<main class="page-content">
+<main class="page-content {% block main_class %}{% endblock %}">
 {% block content %}{% endblock %}
 </main>
 <div class="tip" role="tooltip" hidden></div>

@@ -183,3 +183,6 @@ td.own { font-weight: 600; }
 /* Change bars stop short of the column edges so the number past the bar end stays inside the column */
 .swing-track.swing-mid { width: 300px; margin: 0 14px; }
 .swing-track.swing-mid .swing-bar.down, .swing-track.swing-mid .out-label { max-width: none; }
+/* Players tab: two Change columns side by side need the extra width */
+.page-content.wide { max-width: 2000px; }
+td.imp .swing-track.swing-big { margin: 0 8px; }
