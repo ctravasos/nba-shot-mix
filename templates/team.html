@@ -52,14 +52,15 @@
     <tr>
       <th class="sticky-col" data-sort="text">Player</th>
       <th data-sort="num">GP</th>
+      <th data-sort="num" title="Minutes per game with this team">MPG</th>
       <th data-sort="num" class="mix-col q-start" title="Team {{ label }} split with him on the court (sorts by 2s)">On floor <span class="th-sub">{{ label }} 2s | 3s</span></th>
       <th data-sort="num" class="mix-col" title="Team {{ label }} split with him off the court (sorts by 2s)">Off floor <span class="th-sub">{{ label }} 2s | 3s</span></th>
-      <th data-sort="num" class="imp-col q-start" title="How the team's split moves with him on the floor (sorts +2s high to +3s low)">Change <span class="th-sub"><span class="sw sw-3"></span>+3s ← &nbsp; → +2s<span class="sw sw-2"></span></span></th>
+      <th data-sort="num" class="swing-col q-start" title="How the team's split moves with him on the floor (sorts +2s high to +3s low)">Change <span class="th-sub"><span class="sw sw-3"></span>+3s ← &nbsp; → +2s<span class="sw sw-2"></span></span></th>
       <th data-sort="num" class="q-start" title="His own {{ 'attempts' if basis == 'fga' else 'makes' }}: 2s | 3s (sorts by total)">{{ label }} <span class="th-sub">2s | 3s</span></th>
     </tr>
     <tr class="team-row">
       <td class="sticky-col"><b>Team</b></td>
-      <td>{{ t.games }}</td>
+      <td>{{ t.games }}</td><td></td>
       <td class="mix-col q-start" colspan="2">{{ mix_bar(t[basis ~ '2'], 'Team ' ~ label) }}</td>
       <td class="q-start"></td><td class="q-start"></td>
     </tr>
@@ -70,9 +71,10 @@
     <tr class="{{ 'faded' if p.small }}">
       <td class="sticky-col player-cell"><a href="{{ base }}/players/{{ season_path(season) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }}</span></td>
       <td>{{ p.gp }}</td>
+      <td>{{ '%.1f'|format(p.mpg) }}</td>
       <td class="mix-col q-start" data-v="{{ p.on[basis ~ '2'] }}">{{ mix_bar(p.on[basis ~ '2'], p.name ~ ' on floor') }}</td>
       <td class="mix-col" data-v="{{ p.off[basis ~ '2'] }}">{{ mix_bar(p.off[basis ~ '2'], p.name ~ ' off floor') }}</td>
-      {{ swing_cell(x, p.small, p.name ~ ' ' ~ label) }}
+      {{ swing_cell(x, p.small, p.name ~ ' ' ~ label, big=true) }}
       {% set own2, own3 = p.own[basis] %}
       <td class="q-start own" data-v="{{ own2 + own3 }}">{{ own2 }} <span class="tile-sep">|</span> {{ own3 }}</td>
     </tr>

@@ -171,3 +171,17 @@ tr:target td { background: #2d3542; }
 .swing-kind.k3 { color: color-mix(in srgb, var(--c3) 75%, #fff); }
 .th-sub .sw { width: 8px; height: 8px; margin: 0 4px; }
 td.own { font-weight: 600; }
+
+/* Team page Change column: big diverging bar with the number inside */
+.swing-col { min-width: 400px; }
+.swing-track { position: relative; width: 380px; height: 22px; margin: 0 auto; }
+.swing-track::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--border); }
+.swing-bar { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; }
+.swing-bar.up { left: calc(50% + 1px); border-radius: 0 4px 4px 0; justify-content: flex-end; padding-right: 6px; }
+.swing-bar.down { right: calc(50% + 1px); border-radius: 4px 0 0 4px; justify-content: flex-start; padding-left: 6px; }
+.in-label { font-size: 11px; font-weight: 800; white-space: nowrap; }
+.imp-2 .in-label { color: var(--t2); }
+.imp-3 .in-label { color: var(--t3); }
+.out-label { position: absolute; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 800; white-space: nowrap; }
+.out-label.k2 { color: color-mix(in srgb, var(--c2) 75%, #fff); }
+.out-label.k3 { color: color-mix(in srgb, var(--c3) 75%, #fff); }

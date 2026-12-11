@@ -34,16 +34,27 @@
 {# One column for the swing: bar grows right (team's 2s colour) when the team takes more 2s with him on the
    floor, left (3s colour) when it takes more 3s. Label names the direction: "+7.6% 2s" / "+4.5% 3s".
    Sorts by the signed value (2s positive). #}
-{% macro swing_cell(x, small, label) -%}
+{% macro swing_cell(x, small, label, big=false) -%}
 {% if x is none %}<td class="imp muted-cell q-start" data-v="0">–</td>
 {% else %}
 {% set kind = '2' if x > 0 else '3' %}
+{% set dir = 'up' if x > 0 else 'down' %}
+{% set w = [x|abs * 100 / (SWING_SCALE if big else IMPACT_SCALE) * 50, 50]|min %}
+{% set txt = '0.0%' if round(x * 100, 1) == 0 else pts(x|abs) ~ ' ' ~ kind ~ 's' %}
 <td class="imp q-start" data-v="{{ '%.4f'|format(x) }}"
     data-tip="{{ label }}: team's {{ kind }}s share is {{ pts(x|abs)|replace('+', '') }} higher with him on the floor{{ ' · small sample' if small }}">
-  <div class="imp-wrap"><div class="imp-track">
-    <span class="imp-bar imp-{{ kind }} {{ 'up' if x > 0 else 'down' }}" style="width: {{ [x|abs * 100 / IMPACT_SCALE * 50, 50]|min|round(1) }}%"></span>
+{% if big %}
+  {# Label sits inside the bar when it fits (bar >= LABEL_FIT % of the track), otherwise just past its end #}
+  <div class="swing-track">
+    <span class="swing-bar imp-{{ kind }} {{ dir }}" style="width: {{ w|round(1) }}%">{% if w >= LABEL_FIT %}<span class="in-label">{{ txt }}</span>{% endif %}</span>
+    {% if w < LABEL_FIT %}<span class="out-label k{{ kind }}" style="{{ 'left' if dir == 'up' else 'right' }}: calc(50% + {{ w|round(1) }}% + 6px)">{{ txt }}</span>{% endif %}
   </div>
-  <span class="imp-num swing-num">{% if round(x * 100, 1) == 0 %}0.0%{% else %}<span class="swing-kind k{{ kind }}">{{ pts(x|abs) }} {{ kind }}s</span>{% endif %}</span></div>
+{% else %}
+  <div class="imp-wrap"><div class="imp-track">
+    <span class="imp-bar imp-{{ kind }} {{ dir }}" style="width: {{ w|round(1) }}%"></span>
+  </div>
+  <span class="imp-num swing-num"><span class="swing-kind k{{ kind }}">{{ txt }}</span></span></div>
+{% endif %}
 </td>
 {% endif %}
 {%- endmacro %}
