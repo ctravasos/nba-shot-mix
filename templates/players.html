@@ -1,16 +1,17 @@
 {% extends "base.html" %}
-{% from "_macros.html" import season_picker, swing_cell %}
+{% from "_macros.html" import season_picker, window_picker, swing_cell %}
 {% block main_class %}wide{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
     <h1>Players</h1>
-    <div class="sub">{{ season_label(season) }} regular season · how much each player swings his team's 2s | 3s split</div>
+    <div class="sub">{{ season_label(season) }} regular season{% if window %} · each team's last {{ window }} games{% endif %} · how much each player swings his team's 2s | 3s split</div>
   </div>
-  {{ season_picker(seasons, season, '/players/') }}
+  {{ season_picker(seasons, season, '/players/', page, window) }}
 </div>
 
 <div class="filters">
+  {{ window_picker(page, season, window) }}
   <input type="search" class="filter-input" data-filter-table="players" placeholder="Filter by player or team…">
   <label class="mpg-filter">Min MPG
     <input type="number" min="0" max="48" step="1" value="{{ DEFAULT_MIN_MPG }}" data-min-mpg="players">
@@ -49,7 +50,7 @@
   {% for p in players %}
     <tr id="p{{ p.id }}" data-mpg="{{ '%.1f'|format(p.mpg) }}" class="{{ 'faded' if p.small }}" style="{{ colors_style(p.team.colors) }}">
       <td class="sticky-col">{{ p.name }}</td>
-      <td><a href="{{ base }}/teams/{{ p.team.abbr }}/{{ season_path(season) }}">{{ p.team.abbr }}</a></td>
+      <td><a href="{{ url('teams/' ~ p.team.abbr ~ '/', season, window) }}">{{ p.team.abbr }}</a></td>
       <td>{{ p.gp }}</td>
       <td>{{ '%.1f'|format(p.mpg) }}</td>
       <td data-v="{{ p.min }}">{{ p.min|round|int }}</td>
@@ -65,5 +66,5 @@
   </tbody>
 </table>
 </div>
-<p class="hint notes">Player-team stints with {{ MIN_MINUTES_LEAGUE }}+ minutes. Faded rows have under {{ SMALL_SAMPLE_FGA }} team FGA on or off the floor (noisy).</p>
+<p class="hint notes">Player-team stints with {{ min_league }}+ minutes. Faded rows have under {{ small_fga }} team FGA on or off the floor (noisy).</p>
 {% endblock %}

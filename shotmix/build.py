@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from . import stats
-from .config import (CURRENT_SEASON, DEFAULT_MIN_MPG, MIN_MINUTES_LEAGUE, MIN_MINUTES_TEAM, SMALL_SAMPLE_FGA,
+from .config import (CURRENT_SEASON, DEFAULT_MIN_MPG, WINDOWS, MIN_MINUTES_LEAGUE, MIN_MINUTES_TEAM, SMALL_SAMPLE_FGA,
                      season_label)
 from .data import ROOT
 
@@ -127,6 +127,22 @@ env.globals.update(
 )
 
 
+def window_path(window: int | None) -> str:
+    return f"last-{window}/" if window else ""
+
+
+def window_label(window: int | None) -> str:
+    return f"Last {window}" if window else "Season"
+
+
+def url(page: str, season: int, window: int | None) -> str:
+    """Site URL for a page ('' home, 'players/', 'teams/GS/') in a given season and game window."""
+    return f"{env.globals['base']}/{window_path(window)}{page}{season_path(season)}"
+
+
+env.globals.update(url=url, window_label=window_label, WINDOWS=WINDOWS)
+
+
 def write(path: str, template: str, **ctx) -> None:
     out = SITE / path / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -142,22 +158,27 @@ def build() -> None:
               "build_id": now.strftime("%Y%m%d%H%M")}
 
     for season in common["seasons"]:
-        teams = stats.teams_table(season)
-        league = stats.league_row(season)
-        by_fga = sorted(teams, key=lambda t: -t["fga2"])
-        by_fgm = sorted(teams, key=lambda t: -t["fgm2"])
         sp = season_path(season)
-        write(sp, "index.html", season=season, teams=[league] + teams, league=league, leaders=stats.leaders(season),
-              active="teams", **common)
-        write(f"players/{sp}", "players.html", season=season, players=stats.league_players(season, "fgm"),
-              active="players", **common)
-        for t in teams:
-            page = stats.team_page(season, t["abbr"])
-            page["rank_fga"] = by_fga.index(t) + 1
-            page["rank_fgm"] = by_fgm.index(t) + 1
-            page["colors"] = t["colors"]
-            write(f"teams/{t['abbr']}/{sp}", "team.html", season=season, t=page, league=league,
-                  n_teams=len(teams), active="teams", **common)
-        print(f"  {season_label(season)}: {len(teams)} teams")
+        for window in WINDOWS:
+            wp = window_path(window)
+            k = stats.scale(season, window)
+            ctx = {**common, "season": season, "window": window, "small_fga": round(SMALL_SAMPLE_FGA * k),
+                   "min_league": round(MIN_MINUTES_LEAGUE * k), "min_team": round(MIN_MINUTES_TEAM * k)}
+            teams = stats.teams_table(season, window)
+            league = stats.league_row(season, window)
+            by_fga = sorted(teams, key=lambda t: -t["fga2"])
+            by_fgm = sorted(teams, key=lambda t: -t["fgm2"])
+            write(f"{wp}{sp}", "index.html", page="", teams=[league] + teams, league=league,
+                  leaders=stats.leaders(season, window=window), active="teams", **ctx)
+            write(f"{wp}players/{sp}", "players.html", page="players/",
+                  players=stats.league_players(season, "fgm", window), active="players", **ctx)
+            for t in teams:
+                tp = stats.team_page(season, t["abbr"], window)
+                tp["rank_fga"] = by_fga.index(t) + 1
+                tp["rank_fgm"] = by_fgm.index(t) + 1
+                tp["colors"] = t["colors"]
+                write(f"{wp}teams/{t['abbr']}/{sp}", "team.html", page=f"teams/{t['abbr']}/", t=tp, league=league,
+                      n_teams=len(teams), active="teams", **ctx)
+        print(f"  {season_label(season)}: {len(teams)} teams x {len(WINDOWS)} windows")
     write("about", "about.html", active="about", **common)
     print(f"  built -> {SITE}")

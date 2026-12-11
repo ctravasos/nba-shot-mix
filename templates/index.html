@@ -1,15 +1,16 @@
 {% extends "base.html" %}
-{% from "_macros.html" import season_picker, mix_bar %}
+{% from "_macros.html" import season_picker, window_picker, mix_bar %}
 {% block content %}
 <div class="page-header">
   <div>
     <h1>Team shot mix</h1>
-    <div class="sub">{{ season_label(season) }} regular season · how each team's field goals split between 2s and 3s</div>
+    <div class="sub">{{ season_label(season) }} regular season{% if window %} · each team's last {{ window }} games{% endif %} · how each team's field goals split between 2s and 3s</div>
   </div>
-  {{ season_picker(seasons, season, '/') }}
+  {{ season_picker(seasons, season, '/', page, window) }}
 </div>
 
 <div class="filters">
+  {{ window_picker(page, season, window) }}
   <input type="search" class="filter-input" data-filter-table="teams" placeholder="Filter teams…">
   <span class="legend">Bars: team primary colour = 2s · secondary = 3s</span>
 </div>
@@ -36,7 +37,7 @@
   {% for t in teams %}
     <tr class="{{ 'league-row' if not t.abbr }}" style="{{ colors_style(t.colors) }}" {% if not t.abbr %}data-pin{% endif %}>
       <td class="sticky-col">
-        {% if t.abbr %}<a class="team-link" href="{{ base }}/teams/{{ t.abbr }}/{{ season_path(season) }}"><img src="{{ t.logo }}" alt="">{{ t.name }}</a>
+        {% if t.abbr %}<a class="team-link" href="{{ url('teams/' ~ t.abbr ~ '/', season, window) }}"><img src="{{ t.logo }}" alt="">{{ t.name }}</a>
         {% else %}<span class="team-link"><img src="{{ t.logo }}" alt="">{{ t.name }}</span>{% endif %}
       </td>
       <td>{{ t.games }}</td>
@@ -58,7 +59,7 @@
 {% if leaders.fga.twos %}
 <h2>Biggest swings</h2>
 <p class="hint">Players whose time on the floor moves their team's split the most. <b>+2</b> / <b>+3</b> = how much the team's share of 2s / 3s rises with him on the floor vs off.
-  Min. {{ MIN_MINUTES_LEAGUE }} minutes and {{ SMALL_SAMPLE_FGA }}+ team FGA both on and off.</p>
+  Min. {{ min_league }} minutes and {{ small_fga }}+ team FGA both on and off.</p>
 {% for basis, heading in (('fga', 'Attempts (FGA)'), ('fgm', 'Makes (FGM)')) %}
 <h3 class="swing-heading">{{ heading }}</h3>
 <div class="card-grid swings">
@@ -72,7 +73,7 @@
         {% set on2 = r.on[basis ~ '2'] %}{% set off2 = r.off[basis ~ '2'] %}
         <tr style="{{ colors_style(r.team.colors) }}">
           <td class="name">{{ r.name }}</td>
-          <td><a href="{{ base }}/teams/{{ r.team.abbr }}/{{ season_path(season) }}">{{ r.team.abbr }}</a></td>
+          <td><a href="{{ url('teams/' ~ r.team.abbr ~ '/', season, window) }}">{{ r.team.abbr }}</a></td>
           <td class="num">{{ on2|pct0 }} | {{ (1 - on2)|pct0 }}</td>
           <td class="num">{{ off2|pct0 }} | {{ (1 - off2)|pct0 }}</td>
           <td class="num swing-{{ '2' if key == 'twos' else '3' }}">{{ pts(r['imp_' ~ basis]|abs) }}</td>

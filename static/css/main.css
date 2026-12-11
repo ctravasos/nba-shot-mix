@@ -39,6 +39,8 @@ h2 { font-size: var(--fs-lg); margin: 32px 0 6px; }
 .mpg-filter { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-secondary); font-weight: 600; }
 .mpg-filter input { width: 64px; background: var(--surface); border: 1px solid var(--border); color: var(--text);
   border-radius: var(--radius); padding: 5px 8px; font: var(--fs-base) var(--font); }
+.picker-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); font-weight: 700; align-self: center; margin-right: 2px; }
+.window-picker { align-items: center; }
 .tile-sep { color: var(--text-secondary); font-weight: 400; }
 
 /* Nav */

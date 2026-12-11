@@ -77,8 +77,11 @@ def _id(x) -> int:
 
 
 def extract_season(season: int) -> None:
-    """Write processed/onoff_{season}.parquet (one row per team + player: on-court seconds and the
-    team's 2s/3s with him on the floor), team_totals_{season}, players_{season} and teams_{season}."""
+    """Write per-game tables so any window of games can be summed later:
+      onoff_games_{season}: team + player + game -> on-court seconds and the team's 2s/3s with him on
+      team_games_{season}:  team + game (+ date) -> the team's 2s/3s
+      own_games_{season}:   team + player + game -> his own FGA / 3PA / FGM / 3PM
+    plus players_{season} (name, position) and teams_{season} (names, colours, logos)."""
     pbp = pd.read_parquet(RAW / f"play_by_play_{season}.parquet", columns=PBP_COLS)
     pbp = pbp[pbp.season_type == REGULAR_SEASON].copy()
     box = pd.read_parquet(RAW / f"player_box_{season}.parquet")
@@ -106,11 +109,11 @@ def extract_season(season: int) -> None:
                                            "athlete_id_3", "points_attempted", "scoring_play",
                                            "start_quarter_seconds_remaining"]}
 
-    secs: dict[tuple, float] = {}        # (team, player) -> on-court seconds
-    games: dict[tuple, set] = {}         # (team, player) -> games on the floor
-    on_shots: dict[tuple, np.ndarray] = {}  # (team, player) -> [fga2, fga3, fgm2, fgm3]
-    team_shots: dict[int, np.ndarray] = {}
+    secs: dict[tuple, float] = {}           # (team, player, game) -> on-court seconds
+    on_shots: dict[tuple, np.ndarray] = {}  # (team, player, game) -> [fga2, fga3, fgm2, fgm3]
+    team_shots: dict[tuple, np.ndarray] = {}  # (team, game) -> [fga2, fga3, fgm2, fgm3]
     team_games: dict[int, set] = {}
+    game_date = dict(zip(pbp.game_id, pbp.game_date.astype(str).str[:10]))
     bad_lineup_shots = total_shots = 0
 
     # Row ranges per (game, period)
@@ -150,6 +153,7 @@ def extract_season(season: int) -> None:
                     on[t].add(a)
         for t in g_teams:
             team_games.setdefault(t, set()).add(gid)
+            team_shots.setdefault((t, gid), np.zeros(4))
 
         # 2. Walk the period: credit minutes between subs, credit shots to the five on the floor
         last = period_len
@@ -159,7 +163,7 @@ def extract_season(season: int) -> None:
                 if now == now:
                     for t, five in on.items():
                         for a in five:
-                            secs[(t, a)] = secs.get((t, a), 0.0) + (last - now)
+                            secs[(t, a, gid)] = secs.get((t, a, gid), 0.0) + (last - now)
                     last = now
                 p_in, p_out = _id(cols["athlete_id_1"][i]), _id(cols["athlete_id_2"][i])
                 t = team_of.get((gid, p_out), team_of.get((gid, p_in)))
@@ -167,7 +171,7 @@ def extract_season(season: int) -> None:
                     on[t].discard(p_out)
                     if p_in > 0:
                         on[t].add(p_in)
-                        games.setdefault((t, p_in), set()).add(gid)
+                        secs.setdefault((t, p_in, gid), 0.0)
             elif is_fga[i]:
                 t = _id(cols["team_id"][i])
                 if t not in on:
@@ -177,41 +181,41 @@ def extract_season(season: int) -> None:
                 total_shots += 1
                 if len(on[t]) != 5:
                     bad_lineup_shots += 1
-                team_shots.setdefault(t, np.zeros(4))[k] += 1
+                team_shots[(t, gid)][k] += 1
                 if made:
-                    team_shots[t][k + 2] += 1
+                    team_shots[(t, gid)][k + 2] += 1
                 for a in on[t]:
-                    arr = on_shots.setdefault((t, a), np.zeros(4))
+                    arr = on_shots.setdefault((t, a, gid), np.zeros(4))
                     arr[k] += 1
                     if made:
                         arr[k + 2] += 1
         for t, five in on.items():
             for a in five:
-                secs[(t, a)] = secs.get((t, a), 0.0) + last
-                games.setdefault((t, a), set()).add(gid)
+                secs[(t, a, gid)] = secs.get((t, a, gid), 0.0) + last
         prev_end = {t: set(v) for t, v in on.items()}
 
     rows = []
-    for (t, a), s in secs.items():
-        shots = on_shots.get((t, a), np.zeros(4))
-        rows.append({"team_id": t, "player_id": a, "gp": len(games.get((t, a), ())), "secs": s,
+    for (t, a, g), sec in secs.items():
+        shots = on_shots.get((t, a, g), np.zeros(4))
+        rows.append({"team_id": t, "player_id": a, "game_id": int(g), "secs": sec,
                      "fga2": int(shots[0]), "fga3": int(shots[1]), "fgm2": int(shots[2]), "fgm3": int(shots[3])})
     PROCESSED.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows).to_parquet(PROCESSED / f"onoff_{season}.parquet", index=False)
+    pd.DataFrame(rows).to_parquet(PROCESSED / f"onoff_games_{season}.parquet", index=False)
 
-    pd.DataFrame([{"team_id": t, "games": len(team_games[t]), "fga2": int(v[0]), "fga3": int(v[1]),
-                   "fgm2": int(v[2]), "fgm3": int(v[3])} for t, v in team_shots.items()]
-                 ).to_parquet(PROCESSED / f"team_totals_{season}.parquet", index=False)
+    pd.DataFrame([{"team_id": t, "game_id": int(g), "game_date": game_date[g], "fga2": int(v[0]),
+                   "fga3": int(v[1]), "fgm2": int(v[2]), "fgm3": int(v[3])} for (t, g), v in team_shots.items()]
+                 ).to_parquet(PROCESSED / f"team_games_{season}.parquet", index=False)
 
     # Player info: latest game wins (name / headshot); the player's own shooting by team
     box = box.sort_values("game_date")
     num = lambda c: pd.to_numeric(box[c], errors="coerce").fillna(0)
     box["fga_own"], box["fg3a_own"] = num("field_goals_attempted"), num("three_point_field_goals_attempted")
     box["fgm_own"], box["fg3m_own"] = num("field_goals_made"), num("three_point_field_goals_made")
-    own = box.groupby(["team_id", "athlete_id"])[["fga_own", "fg3a_own", "fgm_own", "fg3m_own"]].sum().reset_index()
-    info = box.drop_duplicates("athlete_id", keep="last")[["athlete_id", "athlete_display_name", "athlete_short_name",
-                                                           "athlete_position_abbreviation", "athlete_headshot_href"]]
-    players = own.merge(info, on="athlete_id").rename(columns={
+    own = box[["team_id", "athlete_id", "game_id", "fga_own", "fg3a_own", "fgm_own", "fg3m_own"]]
+    own.rename(columns={"athlete_id": "player_id"}).to_parquet(PROCESSED / f"own_games_{season}.parquet", index=False)
+    players = box.drop_duplicates("athlete_id", keep="last")[["athlete_id", "athlete_display_name", "athlete_short_name",
+                                                              "athlete_position_abbreviation", "athlete_headshot_href"]]
+    players = players.rename(columns={
         "athlete_id": "player_id", "athlete_display_name": "name", "athlete_short_name": "short",
         "athlete_position_abbreviation": "pos", "athlete_headshot_href": "headshot"})
     players.to_parquet(PROCESSED / f"players_{season}.parquet", index=False)

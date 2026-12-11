@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% from "_macros.html" import season_picker, mix_bar, swing_cell %}
+{% from "_macros.html" import season_picker, window_picker, mix_bar, swing_cell %}
 {% block content %}
 <div class="team-page" style="--team-c: {{ t.color or 'var(--surface)' }}; {{ colors_style(t.colors) }}">
 <div class="page-header">
   {% if t.logo %}<img class="team-logo" src="{{ t.logo }}" alt="">{% endif %}
   <div>
     <h1>{{ t.name }}</h1>
-    <div class="sub">{{ season_label(season) }} regular season · {{ t.games }} games · {{ t.fga }} FGA</div>
+    <div class="sub">{{ season_label(season) }} regular season · {{ 'last ' ~ t.games if window else t.games }} games · {{ t.fga }} FGA</div>
   </div>
-  {{ season_picker(seasons, season, '/teams/' ~ t.abbr ~ '/') }}
+  {{ season_picker(seasons, season, '/teams/' ~ t.abbr ~ '/', page, window) }}
 </div>
 
 <div class="tiles">
@@ -35,9 +35,10 @@
 <p class="hint"><b>On floor</b> / <b>Off floor</b> = the team's 2s | 3s split while he's on / off the court.
   <b>Change</b> = which way the split moves with him on the floor, on the same sides as the bars: a bar to the <b>left</b> in the 2s colour means the team takes more 2s, a bar to the <b>right</b> in the 3s colour means more 3s.
   Example: 55% of attempts are 2s with him on and 50% with him off → <b>+5.0%</b> to the left. <b>FGA</b> / <b>FGM</b> = his own 2s | 3s.
-  Sorted by minutes played; click a column to re-sort. Faded rows have under {{ SMALL_SAMPLE_FGA }} team FGA on or off, so treat them as noise.</p>
+  Sorted by minutes played; click a column to re-sort. Faded rows have under {{ small_fga }} team FGA on or off, so treat them as noise.</p>
 
 <div class="filters">
+  {{ window_picker(page, season, window) }}
   <div class="pill-group toggle" data-toggle="basis">
     <button class="pill active" data-show="fga">Attempts (FGA)</button>
     <button class="pill" data-show="fgm">Makes (FGM)</button>
@@ -69,7 +70,7 @@
   {% for p in t.players %}
     {% set x = p['imp_' ~ basis] %}
     <tr class="{{ 'faded' if p.small }}">
-      <td class="sticky-col player-cell"><a href="{{ base }}/players/{{ season_path(season) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }}</span></td>
+      <td class="sticky-col player-cell"><a href="{{ url('players/', season, window) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }}</span></td>
       <td>{{ p.gp }}</td>
       <td>{{ '%.1f'|format(p.mpg) }}</td>
       <td class="mix-col q-start" data-v="{{ p.on[basis ~ '2'] }}">{{ mix_bar(p.on[basis ~ '2'], p.name ~ ' on floor') }}</td>
@@ -83,7 +84,7 @@
 </table>
 </div>
 {% endfor %}
-<p class="hint notes">Players with at least {{ MIN_MINUTES_TEAM }} minutes for this team. Traded players show only their time with this team.
+<p class="hint notes">Players with at least {{ min_team }} minutes for this team. Traded players show only their time with this team.
   Bars: team primary colour = 2s, secondary = 3s.</p>
 </div>
 {% endblock %}

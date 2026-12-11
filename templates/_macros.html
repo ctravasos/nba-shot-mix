@@ -1,7 +1,16 @@
-{% macro season_picker(seasons, current, path) -%}
+{% macro season_picker(seasons, current, path, page, window) -%}
 <div class="pill-group">
   {% for s in seasons|reverse %}
-  <a class="pill {{ 'active' if s == current }}" href="{{ base }}{{ path }}{{ season_path(s) }}">{{ season_label(s) }}</a>
+  <a class="pill {{ 'active' if s == current }}" href="{{ url(page, s, window) }}">{{ season_label(s) }}</a>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro window_picker(page, season, window) -%}
+<div class="pill-group window-picker" title="Games included: the whole season or each team's last N games">
+  <span class="picker-label">Games</span>
+  {% for w in WINDOWS %}
+  <a class="pill {{ 'active' if w == window }}" href="{{ url(page, season, w) }}">{{ window_label(w) }}</a>
   {% endfor %}
 </div>
 {%- endmacro %}
