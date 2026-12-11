@@ -157,3 +157,9 @@ tr:target td { background: #2d3542; }
   .nav-refresh, .nav-logo span { display: none; }
   .page-content { padding: 12px; }
 }
+
+/* Biggest swings: one full-width card per direction, matching the table above */
+.card-grid.swings { grid-template-columns: 1fr; }
+.swings .mini th:first-child, .swings .mini td.name { width: 30%; }
+.swings .mini td.swing-2 { color: var(--c2); font-size: 14px; }
+.swings .mini td.swing-3 { color: var(--c3); font-size: 14px; }
