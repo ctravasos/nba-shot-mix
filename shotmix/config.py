@@ -4,7 +4,7 @@ SEASONS = list(range(CURRENT_SEASON - 5, CURRENT_SEASON + 1))  # current + prior
 
 MIN_MINUTES_TEAM = 60     # team pages list players with at least this many on-court minutes
 MIN_MINUTES_LEAGUE = 100  # Players tab only lists player-team stints above this
-DEFAULT_MIN_MPG = 20      # Players tab: starting value of the minutes-per-game filter
+DEFAULT_MIN_MPG = 0       # Players tab: starting value of the minutes-per-game filter
 SMALL_SAMPLE_FGA = 150    # on or off splits with fewer team FGA than this are flagged as noisy
 
 

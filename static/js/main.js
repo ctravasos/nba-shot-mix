@@ -54,11 +54,11 @@ function applyFilters(tableName) {
   });
   const count = document.querySelector(`[data-count="${tableName}"]`);
   if (count) count.textContent = `${shown} players`;
-  if (mpgInput) localStorage.setItem(`minmpg:${tableName}`, mpgInput.value);
+  if (mpgInput) localStorage.setItem(`minmpg2:${tableName}`, mpgInput.value);
 }
 
 document.querySelectorAll("[data-min-mpg]").forEach((el) => {
-  const saved = localStorage.getItem(`minmpg:${el.dataset.minMpg}`);
+  const saved = localStorage.getItem(`minmpg2:${el.dataset.minMpg}`);
   if (saved !== null) el.value = saved;
 });
 
