@@ -35,28 +35,22 @@
    floor, left (3s colour) when it takes more 3s. Label names the direction: "+7.6% 2s" / "+4.5% 3s".
    Sorts by the signed value (2s positive). #}
 {% macro swing_cell(x, small, label, big=false) -%}
+{# Diverging bar: 2s grow left (team primary), 3s grow right (secondary). The number always sits
+   inside the bar in white; bars have a minimum width so even tiny swings fit their label. #}
 {% if x is none %}<td class="imp muted-cell q-start" data-v="0">–</td>
 {% else %}
 {% set kind = '2' if x > 0 else '3' %}
-{% set dir = 'down' if x > 0 else 'up' %}  {# 2s left, 3s right #}
+{% set dir = 'down' if x > 0 else 'up' %}
 {% set w = [x|abs * 100 / (SWING_SCALE if big else IMPACT_SCALE) * 50, 50]|min %}
-{% set txt = '0.0%' if round(x * 100, 1) == 0 else pts(x|abs) %}
 <td class="imp q-start" data-v="{{ '%.4f'|format(x) }}"
     data-tip="{{ label }}: team's {{ kind }}s share is {{ pts(x|abs)|replace('+', '') }} higher with him on the floor{{ ' · small sample' if small }}">
-{% if big %}
-  {# Label sits inside the bar when it fits (bar >= LABEL_FIT % of the track), otherwise just past its end #}
-  <div class="swing-track">
-    <span class="swing-bar imp-{{ kind }} {{ dir }}" style="width: {{ w|round(1) }}%">{% if w >= LABEL_FIT %}<span class="in-label">{{ txt }}</span>{% endif %}</span>
-    {% if w < LABEL_FIT %}<span class="out-label k{{ kind }}" style="{{ 'left' if dir == 'up' else 'right' }}: calc(50% + {{ w|round(1) }}% + 6px)">{{ txt }}</span>{% endif %}
+  <div class="swing-track {{ 'swing-big' if big else 'swing-mid' }}">
+  {% if round(x * 100, 1) == 0 %}
+    <span class="swing-zero">0.0%</span>
+  {% else %}
+    <span class="swing-bar imp-{{ kind }} {{ dir }}" style="width: {{ w|round(1) }}%"><span class="in-label">{{ pts(x|abs) }}</span></span>
+  {% endif %}
   </div>
-{% else %}
-  {# Number sits on the bar's own side: left of the axis for 2s, right for 3s #}
-  <div class="imp-wrap swing-small">
-    <span class="imp-num swing-num left">{% if kind == '2' %}<span class="swing-kind k2">{{ txt }}</span>{% endif %}</span>
-    <div class="imp-track"><span class="imp-bar imp-{{ kind }} {{ dir }}" style="width: {{ w|round(1) }}%"></span></div>
-    <span class="imp-num swing-num">{% if kind == '3' %}<span class="swing-kind k3">{{ txt }}</span>{% endif %}</span>
-  </div>
-{% endif %}
 </td>
 {% endif %}
 {%- endmacro %}
