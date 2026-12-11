@@ -1,7 +1,7 @@
 """NBA Shot Mix.
 
     python run.py update          refresh the current season's data
-    python run.py update --all    download / re-process all six seasons
+    python run.py update --all    download / re-process the 5 most recent seasons
     python run.py build           render the static site into site/
     python run.py serve           preview site/ at http://localhost:8000
 """

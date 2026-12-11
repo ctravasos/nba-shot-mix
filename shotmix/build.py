@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from . import stats, today
-from .config import (CURRENT_SEASON, DEFAULT_MIN_MPG, WINDOWS, MIN_MINUTES_LEAGUE, MIN_MINUTES_TEAM, SMALL_SAMPLE_FGA,
+from .config import (DEFAULT_MIN_MPG, WINDOWS, MIN_MINUTES_LEAGUE, MIN_MINUTES_TEAM, SMALL_SAMPLE_FGA,
                      season_label)
 from .data import ROOT
 
@@ -113,6 +113,10 @@ def colors_style(c: dict) -> str:
 
 def ordinal(n: int) -> str:
     return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+# Set at build time from the data on disk: the newest processed season
+CURRENT_SEASON = max(stats.available_seasons(), default=0)
 
 
 def season_path(season: int) -> str:

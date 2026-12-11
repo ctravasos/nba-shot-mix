@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from .config import CURRENT_SEASON, SEASONS
+from .config import N_SEASONS, latest_possible_season
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
@@ -60,7 +60,8 @@ def shot_value(shots: pd.DataFrame) -> pd.Series:
     return known.fillna(guess).astype(int)
 
 
-def download(season: int, force: bool = False) -> None:
+def download(season: int, force: bool = False) -> bool:
+    """Fetch a season's files. False if ESPN hasn't published that season yet (404)."""
     RAW.mkdir(parents=True, exist_ok=True)
     for kind, url in SOURCES.items():
         dest = RAW / f"{kind}_{season}.parquet"
@@ -68,8 +69,42 @@ def download(season: int, force: bool = False) -> None:
             continue
         print(f"  downloading {dest.name} ...")
         resp = requests.get(url.format(season=season), timeout=300)
+        if resp.status_code == 404:
+            return False
         resp.raise_for_status()
         dest.write_bytes(resp.content)
+    return True
+
+
+def has_regular_season(season: int) -> bool:
+    """True once the season's play-by-play has regular-season games (not just preseason)."""
+    path = RAW / f"play_by_play_{season}.parquet"
+    if not path.exists():
+        return False
+    return bool((pd.read_parquet(path, columns=["season_type"]).season_type == REGULAR_SEASON).any())
+
+
+def current_season() -> int:
+    """Newest season with regular-season games. In October (before opening night) that is still
+    last season; the new one takes over automatically once its first games are in the data."""
+    season = latest_possible_season()
+    if download(season, force=True) and has_regular_season(season):
+        return season
+    return season - 1
+
+
+def site_seasons(current: int) -> list[int]:
+    return list(range(current - N_SEASONS + 1, current + 1))
+
+
+def prune(keep: list[int]) -> None:
+    """Delete raw and processed files for seasons outside the kept window."""
+    for folder in (RAW, PROCESSED):
+        for f in folder.glob("*_*.parquet") if folder.exists() else []:
+            year = f.stem.rsplit("_", 1)[-1]
+            if year.isdigit() and int(year) not in keep:
+                print(f"  removing {f.relative_to(ROOT)}")
+                f.unlink()
 
 
 def _id(x) -> int:
@@ -243,8 +278,12 @@ def extract_season(season: int) -> None:
 
 
 def update(all_seasons: bool = False, force: bool = False) -> None:
-    seasons = SEASONS if all_seasons else [CURRENT_SEASON]
+    current = current_season()
+    keep = site_seasons(current)
+    print(f"  current season {current - 1}-{str(current)[-2:]}; keeping {keep[0]}-{keep[-1]}")
+    prune(keep)
+    seasons = keep if all_seasons else [current]
     for season in seasons:
         # Current season changes daily; past seasons only need downloading once
-        download(season, force=force or season == CURRENT_SEASON)
-        extract_season(season)
+        if download(season, force=force or season == current):
+            extract_season(season)

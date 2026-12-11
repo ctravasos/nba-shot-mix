@@ -41,6 +41,8 @@ jobs:
           key: raw-${{ github.run_id }}
           restore-keys: raw-
 
+      # Works out the current season from the date (a new season takes over once its first games are
+      # in ESPN's data), keeps the 5 most recent and deletes older files, so the cache doesn't grow
       - run: python run.py update --all
       - run: python run.py build
         env:

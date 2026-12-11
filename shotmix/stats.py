@@ -12,7 +12,7 @@ import functools
 import pandas as pd
 
 from .colors import NBA_AVERAGE, pick_two
-from .config import MIN_MINUTES_LEAGUE, MIN_MINUTES_TEAM, SEASONS, SMALL_SAMPLE_FGA
+from .config import MIN_MINUTES_LEAGUE, MIN_MINUTES_TEAM, N_SEASONS, SMALL_SAMPLE_FGA
 from .data import PROCESSED
 
 # ESPN scoreboard abbreviations that differ from the box-score ones
@@ -25,7 +25,9 @@ def share(two: float, three: float) -> float | None:
 
 
 def available_seasons() -> list[int]:
-    return [s for s in SEASONS if (PROCESSED / f"onoff_games_{s}.parquet").exists()]
+    """The (up to) 5 most recent processed seasons, oldest first; the last one is the current season."""
+    found = sorted(int(f.stem.rsplit("_", 1)[-1]) for f in PROCESSED.glob("onoff_games_*.parquet"))
+    return found[-N_SEASONS:]
 
 
 @functools.cache

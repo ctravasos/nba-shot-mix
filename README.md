@@ -4,7 +4,8 @@
 
 A static site showing every NBA team's mix of 2s and 3s (share of field-goal attempts and of makes) and
 how each player changes it: the team's mix with him on the floor, without him, and the difference.
-Current season plus the prior five, rebuilt automatically every morning from fresh play-by-play.
+The five most recent seasons, rebuilt automatically every morning from fresh play-by-play. A new season
+takes over automatically once its first games are played, and the oldest one drops off.
 
 ## What's on the site
 
@@ -49,7 +50,7 @@ static site, vanilla JS/CSS, deployed with GitHub Actions to GitHub Pages on a d
 
 ```bash
 pip install -r requirements.txt
-python run.py update --all   # first run: downloads ~6 seasons of play-by-play (~110 MB)
+python run.py update --all   # first run: downloads 5 seasons of play-by-play (~100 MB)
 python run.py build          # renders the static site into site/
 python run.py serve          # preview at http://localhost:8000
 ```
