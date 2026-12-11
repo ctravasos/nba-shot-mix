@@ -255,3 +255,6 @@ a.game-card:hover { border-color: var(--text-secondary); }
 /* Players tab: two Change columns - narrower label gutters so the table fits ~1100px */
 table[data-table="players"] .swing-track { padding: 0 44px; min-width: 150px; }
 table[data-table="players"] .swing-col { width: 20%; }
+/* FG% tab: total FG% in white; 2P% / 3P% keep the team's 2s / 3s colours */
+.imp-w { background: #E8EAED; }
+.out-label.kw { color: #E8EAED; }

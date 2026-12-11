@@ -113,7 +113,7 @@
       <td class="sticky-col player-cell"><a href="{{ url('players/', season, window) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }}</span></td>
       <td>{{ p.gp }}</td>
       <td>{{ '%.1f'|format(p.mpg) }}</td>
-      {% for k, onk, kind in (('fg', 'fg_pct', '2'), ('p2', 'p2', '2'), ('p3', 'p3', '3')) %}
+      {% for k, onk, kind in (('fg', 'fg_pct', 'w'), ('p2', 'p2', '2'), ('p3', 'p3', '3')) %}
       <td class="q-start pct-onoff" data-v="{{ p.on[onk] or 0 }}"><b>{{ p.on[onk]|pct1 }}</b><span class="muted">{{ p.off[onk]|pct1 }}</span></td>
       {{ pct_cell(p['imp_' ~ k], kind, p.name ~ ' team ' ~ ('FG%' if k == 'fg' else ('2P%' if k == 'p2' else '3P%')), p.small) }}
       {% endfor %}
