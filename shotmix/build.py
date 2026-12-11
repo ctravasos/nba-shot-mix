@@ -138,7 +138,7 @@ def build() -> None:
         sp = season_path(season)
         write(sp, "index.html", season=season, teams=[league] + teams, league=league, leaders=stats.leaders(season),
               active="teams", **common)
-        write(f"players/{sp}", "players.html", season=season, players=stats.league_players(season),
+        write(f"players/{sp}", "players.html", season=season, players=stats.league_players(season, "fgm"),
               active="players", **common)
         for t in teams:
             page = stats.team_page(season, t["abbr"])
