@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "_macros.html" import season_picker, mix_bar, swing_cell %}
-{% block title %}{{ t.name }} {{ season_label(season) }} — NBA Shot Mix{% endblock %}
 {% block content %}
 <div class="team-page" style="--team-c: {{ t.color or 'var(--surface)' }}; --c2: {{ t.colors.c2 }}; --c3: {{ t.colors.c3 }}; --t2: {{ t.colors.t2 }}; --t3: {{ t.colors.t3 }}">
 <div class="page-header">
