@@ -160,7 +160,7 @@ def team_page(season: int, abbr: str, window: int | None = None) -> dict | None:
         return None
     min_min = MIN_MINUTES_TEAM * scale(season, window)
     rows = [r for r in player_rows(season, window) if r["team"]["abbr"] == abbr and r["min"] >= min_min]
-    rows.sort(key=lambda r: -r["min"])
+    rows.sort(key=lambda r: -r["mpg"])
     return {**team, "players": rows}
 
 

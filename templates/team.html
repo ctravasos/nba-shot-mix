@@ -35,7 +35,7 @@
 <p class="hint"><b>On floor</b> / <b>Off floor</b> = the team's 2s | 3s split while he's on / off the court.
   <b>Change</b> = which way the split moves with him on the floor, on the same sides as the bars: a bar to the <b>left</b> in the 2s colour means the team takes more 2s, a bar to the <b>right</b> in the 3s colour means more 3s.
   Example: 55% of attempts are 2s with him on and 50% with him off → <b>+5.0%</b> to the left. <b>FGA</b> / <b>FGM</b> = his own 2s | 3s.
-  Sorted by minutes played; click a column to re-sort. Faded rows have under {{ small_fga }} team FGA on or off, so treat them as noise.</p>
+  Sorted by minutes per game; click a column to re-sort. Faded rows have under {{ small_fga }} team FGA on or off, so treat them as noise.</p>
 
 <div class="filters">
   {{ window_picker(page, season, window) }}
@@ -54,7 +54,7 @@
     <tr>
       <th class="sticky-col" data-sort="text">Player</th>
       <th data-sort="num">GP</th>
-      <th data-sort="num" title="Minutes per game with this team">MPG</th>
+      <th data-sort="num" class="sorted-desc" title="Minutes per game with this team">MPG</th>
       <th data-sort="num" class="mix-col q-start" title="Team {{ label }} split with him on the court (sorts by 2s)">On floor <span class="th-sub">{{ label }} 2s | 3s</span></th>
       <th data-sort="num" class="mix-col" title="Team {{ label }} split with him off the court (sorts by 2s)">Off floor <span class="th-sub">{{ label }} 2s | 3s</span></th>
       <th data-sort="num" class="swing-col q-start" title="How the team's split moves with him on the floor (sorts more 2s high to more 3s low)">Change <span class="th-sub"><span class="sw sw-2"></span>more 2s ← &nbsp; → more 3s<span class="sw sw-3"></span></span></th>
@@ -92,7 +92,7 @@
     <tr>
       <th class="sticky-col" data-sort="text">Player</th>
       <th data-sort="num">GP</th>
-      <th data-sort="num" title="Minutes per game with this team">MPG</th>
+      <th data-sort="num" class="sorted-desc" title="Minutes per game with this team">MPG</th>
       <th data-sort="num" class="q-start" title="Team FG% with him on the floor / off the floor">FG% <span class="th-sub">on / off</span></th>
       <th data-sort="num" class="swing-col q-start" title="Team FG% on minus off">FG% change <span class="th-sub">worse ← &nbsp; → better</span></th>
       <th data-sort="num" class="q-start" title="Team 2P% on / off">2P% <span class="th-sub">on / off</span></th>
