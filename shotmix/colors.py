@@ -43,17 +43,22 @@ WNBA_PALETTES: dict[str, list[str]] = {
     "CHI": ["5091cd", "ffd520", "000000"],
     "CON": ["f05023", "0a2240", "dc4405"],
     "DAL": ["002b5c", "c4d600", "e31837"],
-    "GS": ["b38fcf", "c8102e", "000000", "ffffff"],
+    # Valkyries: violet, black, gold (official logo violet b896d4; black skipped -> gold for 3s)
+    "GS": ["b896d4", "000000", "c9a227", "ffffff"],
     "IND": ["002d62", "e03a3e", "fdbb30"],
     "LA": ["552583", "fdb927", "000000"],
     "LV": ["a7a8aa", "c8102e", "000000"],
     "MIN": ["266092", "79bc43", "0c2340", "9ea2a2"],
     "NY": ["86cebc", "6ec6e8", "000000"],
     "PHX": ["3c286e", "fa4b0a", "f5a800"],
-    "POR": ["cee5eb", "e03a3e", "000000"],
+    # Fire: red, blue, pink (official logo: red c8102e, pink df4598, pale blue cee5eb)
+    "POR": ["c8102e", "df4598", "cee5eb", "000000"],
     "SEA": ["2c5235", "fee11a", "ffffff"],
-    "TOR": ["33476d", "7b1b38", "c9a35a"],
+    # Tempo: Bordeaux, borealis blue (official logo: 441e36 light, b3c7e7 dark)
+    "TOR": ["441e36", "b3c7e7", "000000", "ffffff"],
     "WSH": ["e03a3e", "002b5c", "c4ced4"],
+    # Houston Comets (the Connecticut Sun relocated, from 2027): red, navy, silver
+    "HOU": ["c8102e", "0c2340", "c4ced4"],
 }
 
 NBA_AVERAGE = ["1d428a", "c8102e"]

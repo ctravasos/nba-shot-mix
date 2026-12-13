@@ -62,12 +62,16 @@ def _hex(rgb) -> str:
 
 
 def _visible(h: str):
-    """Lift a team colour until it clears 3:1 against the dark surface (black -> grey, navy -> blue)."""
+    """Lift a team colour until it clears 3:1 against the dark surface. Raises lightness while keeping
+    hue and saturation (HLS), so dark colours stay themselves: Bordeaux -> wine, navy -> blue;
+    black has no hue and becomes grey."""
+    import colorsys
+    r, g, b = (c / 255 for c in _rgb(h))
+    hue, light, sat = colorsys.rgb_to_hls(r, g, b)
     rgb = _rgb(h)
-    t = 0.0
-    while _contrast(rgb, SURFACE) < 3 and t < 1:
-        t += 0.05
-        rgb = _lighten(_rgb(h), t)
+    while _contrast(rgb, SURFACE) < 3 and light < 0.95:
+        light += 0.02
+        rgb = tuple(round(c * 255) for c in colorsys.hls_to_rgb(hue, light, sat))
     return rgb
 
 
@@ -93,7 +97,7 @@ def team_colors(*palette: str | None) -> dict:
     c2 = _visible(colors[0])
     for c in colors[1:]:
         c3 = _visible(c)
-        if _distance(c2, c3) >= 150:
+        if _distance(c2, c3) >= 120:
             break
     else:
         # Nothing differs enough: take the most distinct listed colour that isn't black / white,
