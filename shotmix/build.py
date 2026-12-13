@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from . import stats, today
+from .leagues import LEAGUES, NBA
 from .config import (DEFAULT_MIN_MPG, WINDOWS, MIN_MINUTES_LEAGUE, MIN_MINUTES_TEAM, SMALL_SAMPLE_FGA,
                      season_label)
 from .data import ROOT
@@ -115,12 +116,18 @@ def ordinal(n: int) -> str:
     return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
 
 
-# Set at build time from the data on disk: the newest processed season
-CURRENT_SEASON = max(stats.available_seasons(), default=0)
+# Current season per league = the newest processed season on disk
+CURRENT = {k: max(stats.available_seasons(k), default=0) for k in LEAGUES}
+CURRENT_SEASON = CURRENT["nba"]
 
 
-def season_path(season: int) -> str:
-    return "" if season == CURRENT_SEASON else f"{season_label(season)}/"
+def season_path(season: int, lg: str = "nba") -> str:
+    """'' for the current season, else the season label: /2025-26/ (NBA), /2025/ (WNBA)."""
+    return "" if season == CURRENT[lg] else f"{LEAGUES[lg].season_label(season)}/"
+
+
+def label(season: int, lg: str = "nba") -> str:
+    return LEAGUES[lg].season_label(season)
 
 
 env.globals.update(
@@ -139,12 +146,16 @@ def window_label(window: int | None) -> str:
     return f"Last {window}" if window else "Season"
 
 
-def url(page: str, season: int, window: int | None) -> str:
-    """Site URL for a page ('' home, 'players/', 'teams/GS/') in a given season and game window."""
-    return f"{env.globals['base']}/{window_path(window)}{page}{season_path(season)}"
+def url(page: str, season: int | None, window: int | None, lg: str = "nba") -> str:
+    """Site URL for a page ('' home, 'players/', 'teams/GS/') in a league, season and game window.
+    NBA pages keep the original URLs; WNBA pages live under /wnba/. season None = current."""
+    league = LEAGUES[lg]
+    sp = season_path(season, lg) if season else ""
+    return f"{env.globals['base']}/{league.url_prefix}{window_path(window)}{page}{sp}"
 
 
-env.globals.update(url=url, window_label=window_label, WINDOWS=WINDOWS)
+env.globals.update(url=url, window_label=window_label, WINDOWS=WINDOWS, LEAGUES=LEAGUES, label=label,
+                   CURRENT=CURRENT)
 
 
 def write(path: str, template: str, **ctx) -> None:
@@ -153,7 +164,7 @@ def write(path: str, template: str, **ctx) -> None:
     out.write_text(env.get_template(template).render(**ctx), encoding="utf-8")
 
 
-def _game_side(t: dict, inj: list[dict], by_abbr: dict, players: dict) -> dict:
+def _game_side(t: dict, inj: list[dict], by_abbr: dict, players: dict, lg: str = "nba") -> dict:
     """One team on the Today / matchup page: season split, injuries, split without the players out."""
     team = by_abbr.get(t["abbr"])
     side = {**t, "injuries": inj, "n_out": sum(i["out"] for i in inj),
@@ -166,27 +177,29 @@ def _game_side(t: dict, inj: list[dict], by_abbr: dict, players: dict) -> dict:
         i["swing"] = swing.get(i["id"])
     side["out_ids"] = [i["id"] for i in inj if i["out"] and i["id"] in swing]
     if side["out_ids"]:
-        side["without"] = stats.without(CURRENT_SEASON, t["abbr"], side["out_ids"])
+        side["without"] = stats.without(CURRENT[lg], t["abbr"], side["out_ids"], lg=lg)
     return side
 
 
-def build_today(common: dict) -> None:
-    """Home page: yesterday / today / tomorrow's games; one matchup page per game."""
-    teams = stats.teams_table(CURRENT_SEASON)
+def build_today(common: dict, lg: str = "nba") -> None:
+    """Today page (NBA home, /wnba/ for the WNBA): yesterday / today / tomorrow; one matchup page per game."""
+    league = LEAGUES[lg]
+    season = CURRENT[lg]
+    teams = stats.teams_table(season, lg=lg)
     by_abbr = {t["abbr"]: t for t in teams}
     players: dict[str, list] = {}
-    for p in stats.player_rows(CURRENT_SEASON):
+    for p in stats.player_rows(season, lg=lg):
         players.setdefault(p["team"]["abbr"], []).append(p)
-    ctx = {**common, "season": CURRENT_SEASON, "window": None}
-    days = today.slate()
+    ctx = {**common, "seasons": stats.available_seasons(lg), "season": season, "window": None, "lg": lg}
+    days = today.slate(league)
     for d in days:
         for g in d["games"]:
-            inj = today.injuries(g["id"])
+            inj = today.injuries(g["id"], league)
             for s in ("away", "home"):
-                g[s] = _game_side(g[s], inj.get(g[s]["abbr"], []), by_abbr, players)
-            write(f"games/{g['id']}", "game.html", page="", g=g, active="today", **ctx)
-    write("", "today.html", page="", days=days, active="today", **ctx)
-    print(f"  today: {sum(len(d['games']) for d in days)} games over 3 days")
+                g[s] = _game_side(g[s], inj.get(g[s]["abbr"], []), by_abbr, players, lg)
+            write(f"{league.url_prefix}games/{g['id']}", "game.html", page="", g=g, active="today", **ctx)
+    write(league.url_prefix, "today.html", page="", days=days, active="today", **ctx)
+    print(f"  {league.name} today: {sum(len(d['games']) for d in days)} games over 3 days")
 
 
 def build() -> None:
@@ -194,33 +207,44 @@ def build() -> None:
         shutil.rmtree(SITE)
     shutil.copytree(ROOT / "static", SITE / "static")
     now = datetime.now(EASTERN)
-    common = {"seasons": stats.available_seasons(), "updated": now.strftime("%b %d, %I:%M %p ET"),
-              "build_id": now.strftime("%Y%m%d%H%M")}
+    common = {"updated": now.strftime("%b %d, %I:%M %p ET"), "build_id": now.strftime("%Y%m%d%H%M")}
+    for lg in LEAGUES:
+        if CURRENT[lg]:
+            build_league(common, lg)
+    write("about", "about.html", active="about", lg="nba", **common)
+    print(f"  built -> {SITE}")
 
-    for season in common["seasons"]:
-        sp = season_path(season)
+
+def build_league(common: dict, lg: str) -> None:
+    pre = LEAGUES[lg].url_prefix
+    seasons = stats.available_seasons(lg)
+    team_seasons: dict[str, list[int]] = {}
+    for s_ in seasons:
+        for t_ in stats.teams_table(s_, None, lg):
+            team_seasons.setdefault(t_["abbr"], []).append(s_)
+    for season in seasons:
+        sp = season_path(season, lg)
         for window in WINDOWS:
             wp = window_path(window)
-            k = stats.scale(season, window)
-            ctx = {**common, "season": season, "window": window, "small_fga": round(SMALL_SAMPLE_FGA * k),
+            k = stats.scale(season, window, lg)
+            ctx = {**common, "seasons": seasons, "season": season, "window": window, "lg": lg,
+                   "small_fga": round(SMALL_SAMPLE_FGA * k),
                    "min_league": round(MIN_MINUTES_LEAGUE * k), "min_team": round(MIN_MINUTES_TEAM * k)}
-            teams = stats.teams_table(season, window)
-            league = stats.league_row(season, window)
+            teams = stats.teams_table(season, window, lg)
+            league = stats.league_row(season, window, lg)
             by_fga = sorted(teams, key=lambda t: -t["fga2"])
             by_fgm = sorted(teams, key=lambda t: -t["fgm2"])
-            write(f"{wp}teams/{sp}", "index.html", page="teams/", teams=[league] + teams, league=league,
-                  leaders=stats.leaders(season, window=window), active="teams", **ctx)
-            write(f"{wp}players/{sp}", "players.html", page="players/",
-                  players=stats.league_players(season, "fgm", window), active="players", **ctx)
+            write(f"{pre}{wp}teams/{sp}", "index.html", page="teams/", teams=[league] + teams, league=league,
+                  leaders=stats.leaders(season, window=window, lg=lg), active="teams", **ctx)
+            write(f"{pre}{wp}players/{sp}", "players.html", page="players/",
+                  players=stats.league_players(season, "fgm", window, lg), active="players", **ctx)
             for t in teams:
-                tp = stats.team_page(season, t["abbr"], window)
+                tp = stats.team_page(season, t["abbr"], window, lg)
                 tp["rank_fga"] = by_fga.index(t) + 1
                 tp["rank_fgm"] = by_fgm.index(t) + 1
                 tp["colors"] = t["colors"]
-                write(f"{wp}teams/{t['abbr']}/{sp}", "team.html", page=f"teams/{t['abbr']}/", t=tp, league=league,
-                      lineups=stats.lineup_table(season, t["abbr"], window),
-                      n_teams=len(teams), active="teams", **ctx)
-        print(f"  {season_label(season)}: {len(teams)} teams x {len(WINDOWS)} windows")
-    build_today(common)
-    write("about", "about.html", active="about", **common)
-    print(f"  built -> {SITE}")
+                write(f"{pre}{wp}teams/{t['abbr']}/{sp}", "team.html", page=f"teams/{t['abbr']}/", t=tp, league=league,
+                      lineups=stats.lineup_table(season, t["abbr"], window, lg),
+                      n_teams=len(teams), team_seasons=team_seasons[t["abbr"]], active="teams", **ctx)
+        print(f"  {LEAGUES[lg].name} {label(season, lg)}: {len(teams)} teams x {len(WINDOWS)} windows")
+    build_today(common, lg)

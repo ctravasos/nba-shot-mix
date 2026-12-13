@@ -3,32 +3,32 @@
 <div class="page-header"><div><h1>How it works</h1></div></div>
 <div class="prose">
   <h2>Shot mix</h2>
-  <p>Every split is shown as <b>2s | 3s</b>. <b>FGA</b> = the share of a team's field-goal attempts that are 2s and 3s;
+  <p>The site covers the <b>NBA</b> (default) and the <b>WNBA</b>, with the same calculations; WNBA quarters are 10 minutes. Every split is shown as <b>2s | 3s</b>. <b>FGA</b> = the share of a team's field-goal attempts that are 2s and 3s;
     <b>FGM</b> = the same for made shots. Free throws aren't counted. Because 2s go in more often than 3s, makes always tilt
-    further toward 2s than attempts do. <b>NBA Average</b> pools every team's shots, as if the league were one team.</p>
+    further toward 2s than attempts do. <b>NBA Average</b> / <b>WNBA Average</b> pools every team's shots, as if the league were one team.</p>
   <p>Every bar uses its team's colours: primary for 2s, secondary for 3s. White and black are skipped whenever the team has another official colour (so the Celtics use green and gold, the Bulls red and grey), and dark colours are lightened so they show on the dark background. The NBA Average row uses NBA blue and red.</p>
 
   <h2>On floor / off floor</h2>
   <p>ESPN's play-by-play doesn't list who is on the floor, so the site rebuilds every lineup. A player is on the floor at the
-    start of a period if his first event that period is anything other than checking in. Anyone who played the whole period without touching
+    start of a period if their first event that period is anything other than checking in. Anyone who played the whole period without touching
     the box score is filled in from the starters (1st quarter) or the previous period's closing five. Substitutions then
     swap players in order. Each field-goal attempt is credited to the five players on the floor for the shooting team.
     Checked against box-score minutes, rebuilt minutes come within ~0.3 minutes per player-game, and fewer than 0.2% of shots
     have an unresolved lineup.</p>
   <p><b>On floor</b> = the team's 2s | 3s split on shots taken while the player is on the court. <b>Off floor</b> = the team's
-    remaining shots that season, taken while he's on the bench. Only his time with that team counts, so traded players get a
+    remaining shots that season, taken while the player is on the bench. Only time with that team counts, so traded players get a
     separate row for each team.</p>
 
   <h2>2s change / 3s change</h2>
-  <p><b>Change = on-floor share − off-floor share</b>, shown as a percentage. If 55% of the team's attempts are 2s with him on
-    the floor and 50% with him off, his 2s change is <b>+5.0%</b> and his 3s change is <b>−5.0%</b>. Each shot is either a 2
+  <p><b>Change = on-floor share − off-floor share</b>, shown as a percentage. If 55% of the team's attempts are 2s with the player on
+    the floor and 50% off, the 2s change is <b>+5.0%</b> and the 3s change is <b>−5.0%</b>. Each shot is either a 2
     or a 3, so the two changes are always equal and opposite. It's a raw on/off number:
-    it reflects who he plays alongside and against, not just him. A backup big who always plays with the second unit picks up
+    it reflects who the player shares the floor with and plays against, not just the player. A backup big who always plays with the second unit picks up
     that unit's habits. Rows with fewer than {{ SMALL_SAMPLE_FGA }} team attempts on or off are faded as small samples.</p>
 
   <h2>FG% tab</h2>
   <p>Team pages also have an <b>FG%</b> tab: the team's FG%, 2P% and 3P% with each player on the floor vs off, and the
-    difference. A bar to the right means the team shoots better with him out there, to the left worse. Shooting percentages swing a
+    difference. A bar to the right means the team shoots better with the player out there, to the left worse. Shooting percentages swing a
     lot over a few hundred minutes, so treat small samples carefully.</p>
 
   <h2>Today</h2>

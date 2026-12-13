@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% from "_macros.html" import season_picker, window_picker, mix_bar, swing_cell, pct_cell %}
+{% from "_macros.html" import season_picker, window_picker, league_picker, mix_bar, swing_cell, pct_cell %}
 {% block content %}
 <div class="team-page" style="--team-c: {{ t.color or 'var(--surface)' }}; {{ colors_style(t.colors) }}">
 <div class="page-header">
   {% if t.logo %}<img class="team-logo" src="{{ t.logo }}" alt="">{% endif %}
   <div>
     <h1>{{ t.name }}</h1>
-    <div class="sub">{{ season_label(season) }} regular season · {{ 'last ' ~ t.games if window else t.games }} games · {{ t.fga }} FGA</div>
+    <div class="sub">{{ label(season, lg) }} regular season · {{ 'last ' ~ t.games if window else t.games }} games · {{ t.fga }} FGA</div>
   </div>
-  {{ season_picker(seasons, season, '/teams/' ~ t.abbr ~ '/', page, window) }}
+  {{ season_picker(team_seasons, season, '/teams/' ~ t.abbr ~ '/', page, window, lg) }}
 </div>
 
 <div class="tiles">
@@ -16,13 +16,13 @@
     <div class="tile-label">FGA &nbsp;2s | 3s</div>
     <div class="tile-value">{{ t.fga2|pct1 }} <span class="tile-sep">|</span> {{ (1 - t.fga2)|pct1 }}</div>
     {{ mix_bar(t.fga2, 'Team FGA') }}
-    <div class="tile-sub">NBA avg {{ league.fga2|pct1 }} | {{ (1 - league.fga2)|pct1 }} · {{ ordinal(t.rank_fga) }} most 2s of {{ n_teams }}</div>
+    <div class="tile-sub">{{ LEAGUES[lg].name }} avg {{ league.fga2|pct1 }} | {{ (1 - league.fga2)|pct1 }} · {{ ordinal(t.rank_fga) }} most 2s of {{ n_teams }}</div>
   </div>
   <div class="tile">
     <div class="tile-label">FGM &nbsp;2s | 3s</div>
     <div class="tile-value">{{ t.fgm2|pct1 }} <span class="tile-sep">|</span> {{ (1 - t.fgm2)|pct1 }}</div>
     {{ mix_bar(t.fgm2, 'Team FGM') }}
-    <div class="tile-sub">NBA avg {{ league.fgm2|pct1 }} | {{ (1 - league.fgm2)|pct1 }} · {{ ordinal(t.rank_fgm) }} most 2s of {{ n_teams }}</div>
+    <div class="tile-sub">{{ LEAGUES[lg].name }} avg {{ league.fgm2|pct1 }} | {{ (1 - league.fgm2)|pct1 }} · {{ ordinal(t.rank_fgm) }} most 2s of {{ n_teams }}</div>
   </div>
   <div class="tile">
     <div class="tile-label">2P% | 3P%</div>
@@ -32,13 +32,14 @@
 </div>
 
 <h2>How each player changes the mix</h2>
-<p class="hint"><b>On floor</b> / <b>Off floor</b> = the team's 2s | 3s split while he's on / off the court.
-  <b>Change</b> = which way the split moves with him on the floor, on the same sides as the bars: a bar to the <b>left</b> in the 2s colour means the team takes more 2s, a bar to the <b>right</b> in the 3s colour means more 3s.
-  Example: 55% of attempts are 2s with him on and 50% with him off → <b>+5.0%</b> to the left. <b>FGA</b> / <b>FGM</b> = his own 2s | 3s.
+<p class="hint"><b>On floor</b> / <b>Off floor</b> = the team's 2s | 3s split while the player is on / off the court.
+  <b>Change</b> = which way the split moves with the player on the floor, on the same sides as the bars: a bar to the <b>left</b> in the 2s colour means the team takes more 2s, a bar to the <b>right</b> in the 3s colour means more 3s.
+  Example: 55% of attempts are 2s with the player on and 50% off → <b>+5.0%</b> to the left. <b>FGA</b> / <b>FGM</b> = the player's own 2s | 3s.
   Sorted by minutes per game; click a column to re-sort. Faded rows have under {{ small_fga }} team FGA on or off, so treat them as noise.</p>
 
 <div class="filters">
-  {{ window_picker(page, season, window) }}
+  {{ league_picker('teams/', lg) }}
+  {{ window_picker(page, season, window, lg) }}
   <div class="pill-group toggle" data-toggle="basis">
     <button class="pill" data-show="fga">Attempts (FGA)</button>
     <button class="pill active" data-show="fgm">Makes (FGM)</button>
@@ -55,10 +56,10 @@
       <th class="sticky-col" data-sort="text">Player</th>
       <th data-sort="num">GP</th>
       <th data-sort="num" class="sorted-desc" title="Minutes per game with this team">MPG</th>
-      <th data-sort="num" class="mix-col q-start" title="Team {{ label }} split with him on the court (sorts by 2s)">On floor <span class="th-sub">{{ label }} 2s | 3s</span></th>
-      <th data-sort="num" class="mix-col" title="Team {{ label }} split with him off the court (sorts by 2s)">Off floor <span class="th-sub">{{ label }} 2s | 3s</span></th>
-      <th data-sort="num" class="swing-col q-start" title="How the team's split moves with him on the floor (sorts more 2s high to more 3s low)">Change <span class="th-sub"><span class="sw sw-2"></span>more 2s ← &nbsp; → more 3s<span class="sw sw-3"></span></span></th>
-      <th data-sort="num" class="q-start" title="His own {{ 'attempts' if basis == 'fga' else 'makes' }}: 2s | 3s (sorts by total)">{{ label }} <span class="th-sub">2s | 3s</span></th>
+      <th data-sort="num" class="mix-col q-start" title="Team {{ label }} split with the player on the court (sorts by 2s)">On floor <span class="th-sub">{{ label }} 2s | 3s</span></th>
+      <th data-sort="num" class="mix-col" title="Team {{ label }} split with the player off the court (sorts by 2s)">Off floor <span class="th-sub">{{ label }} 2s | 3s</span></th>
+      <th data-sort="num" class="swing-col q-start" title="How the team's split moves with the player on the floor (sorts more 2s high to more 3s low)">Change <span class="th-sub"><span class="sw sw-2"></span>more 2s ← &nbsp; → more 3s<span class="sw sw-3"></span></span></th>
+      <th data-sort="num" class="q-start" title="The player's own {{ 'attempts' if basis == 'fga' else 'makes' }}: 2s | 3s (sorts by total)">{{ label }} <span class="th-sub">2s | 3s</span></th>
     </tr>
     <tr class="team-row">
       <td class="sticky-col"><b>Team</b></td>
@@ -71,7 +72,7 @@
   {% for p in t.players %}
     {% set x = p['imp_' ~ basis] %}
     <tr class="{{ 'faded' if p.small }}">
-      <td class="sticky-col player-cell"><a href="{{ url('players/', season, window) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }}</span></td>
+      <td class="sticky-col player-cell"><a href="{{ url('players/', season, window, lg) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }}</span></td>
       <td>{{ p.gp }}</td>
       <td>{{ '%.1f'|format(p.mpg) }}</td>
       <td class="mix-col q-start" data-v="{{ p.on[basis ~ '2'] }}">{{ mix_bar(p.on[basis ~ '2'], p.name ~ ' on floor') }}</td>
@@ -93,7 +94,7 @@
       <th class="sticky-col" data-sort="text">Player</th>
       <th data-sort="num">GP</th>
       <th data-sort="num" class="sorted-desc" title="Minutes per game with this team">MPG</th>
-      <th data-sort="num" class="q-start" title="Team FG% with him on the floor / off the floor">FG% <span class="th-sub">on / off</span></th>
+      <th data-sort="num" class="q-start" title="Team FG% with the player on the floor / off it">FG% <span class="th-sub">on / off</span></th>
       <th data-sort="num" class="swing-col q-start" title="Team FG% on minus off">FG% change <span class="th-sub">worse ← &nbsp; → better</span></th>
       <th data-sort="num" class="q-start" title="Team 2P% on / off">2P% <span class="th-sub">on / off</span></th>
       <th data-sort="num" class="swing-col q-start" title="Team 2P% on minus off">2P% change <span class="th-sub">worse ← &nbsp; → better</span></th>
@@ -110,7 +111,7 @@
   <tbody>
   {% for p in t.players %}
     <tr class="{{ 'faded' if p.small }}">
-      <td class="sticky-col player-cell"><a href="{{ url('players/', season, window) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }}</span></td>
+      <td class="sticky-col player-cell"><a href="{{ url('players/', season, window, lg) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }}</span></td>
       <td>{{ p.gp }}</td>
       <td>{{ '%.1f'|format(p.mpg) }}</td>
       {% for k, onk, kind in (('fg', 'fg_pct', 'w'), ('p2', 'p2', '2'), ('p3', 'p3', '3')) %}
@@ -122,7 +123,7 @@
   </tbody>
 </table>
 </div>
-<p class="hint notes"><b>FG%</b> tab: the team's shooting with him on the floor vs off. Bars to the right = the team shoots better with him out there, left = worse
+<p class="hint notes"><b>FG%</b> tab: the team's shooting with the player on the floor vs off. Bars to the right = the team shoots better with the player out there, left = worse
   (full width = ±{{ PCT_SCALE }}%). These move a lot on small samples.</p>
 <p class="hint notes">Players with at least {{ min_team }} minutes for this team. Traded players show only their time with this team.
   Bars: team primary colour = 2s, secondary = 3s.</p>

@@ -38,7 +38,26 @@ PALETTES: dict[str, list[str]] = {
     "WSH": ["002b5c", "e31837", "c4ced4"],
 }
 
+WNBA_PALETTES: dict[str, list[str]] = {
+    "ATL": ["e31837", "5091cc", "c4d600"],
+    "CHI": ["5091cd", "ffd520", "000000"],
+    "CON": ["f05023", "0a2240", "dc4405"],
+    "DAL": ["002b5c", "c4d600", "e31837"],
+    "GS": ["b38fcf", "c8102e", "000000", "ffffff"],
+    "IND": ["002d62", "e03a3e", "fdbb30"],
+    "LA": ["552583", "fdb927", "000000"],
+    "LV": ["a7a8aa", "c8102e", "000000"],
+    "MIN": ["266092", "79bc43", "0c2340", "9ea2a2"],
+    "NY": ["86cebc", "6ec6e8", "000000"],
+    "PHX": ["3c286e", "fa4b0a", "f5a800"],
+    "POR": ["cee5eb", "e03a3e", "000000"],
+    "SEA": ["2c5235", "fee11a", "ffffff"],
+    "TOR": ["33476d", "7b1b38", "c9a35a"],
+    "WSH": ["e03a3e", "002b5c", "c4ced4"],
+}
+
 NBA_AVERAGE = ["1d428a", "c8102e"]
+WNBA_AVERAGE = ["ff6f00", "1d1d1b"]  # WNBA orange
 
 
 def _rgb(h: str) -> tuple[int, int, int]:
@@ -51,10 +70,12 @@ def is_black_or_white(h: str) -> bool:
     return max(r, g, b) < 40 or (min(r, g, b) > 225 and max(r, g, b) - min(r, g, b) < 30)
 
 
-def pick_two(abbr: str | None, fallback: tuple[str | None, str | None] = (None, None)) -> list[str]:
+def pick_two(abbr: str | None, fallback: tuple[str | None, str | None] = (None, None),
+             league: str = "nba") -> list[str]:
     """Palette reordered with black / white last: real colours first (primary, then the next, ...),
     so the bars use the first two that aren't black or white whenever a team has two."""
-    palette = PALETTES.get(abbr or "") or [c for c in fallback if c]
+    table = WNBA_PALETTES if league == "wnba" else PALETTES
+    palette = table.get(abbr or "") or [c for c in fallback if c and str(c) != "nan"]
     if not palette:
         return list(NBA_AVERAGE)
     real = [c for c in palette if not is_black_or_white(c)]

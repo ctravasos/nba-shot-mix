@@ -1,16 +1,25 @@
-{% macro season_picker(seasons, current, path, page, window) -%}
+{% macro season_picker(seasons, current, path, page, window, lg) -%}
 <div class="pill-group">
   {% for s in seasons|reverse %}
-  <a class="pill {{ 'active' if s == current }}" href="{{ url(page, s, window) }}">{{ season_label(s) }}</a>
+  <a class="pill {{ 'active' if s == current }}" href="{{ url(page, s, window, lg) }}">{{ label(s, lg) }}</a>
   {% endfor %}
 </div>
 {%- endmacro %}
 
-{% macro window_picker(page, season, window) -%}
+{% macro league_picker(page, lg) -%}
+{# NBA | WNBA: same page in the other league (current season, whole season) #}
+<div class="pill-group league-picker">
+  {% for k, L in LEAGUES.items() %}
+  <a class="pill {{ 'active' if k == lg }}" href="{{ url(page if page != '' or k == lg else '', none, none, k) }}">{{ L.name }}</a>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro window_picker(page, season, window, lg) -%}
 <div class="pill-group window-picker" title="Games included: the whole season or each team's last N games">
   <span class="picker-label">Games</span>
   {% for w in WINDOWS %}
-  <a class="pill {{ 'active' if w == window }}" href="{{ url(page, season, w) }}">{{ window_label(w) }}</a>
+  <a class="pill {{ 'active' if w == window }}" href="{{ url(page, season, w, lg) }}">{{ window_label(w) }}</a>
   {% endfor %}
 </div>
 {%- endmacro %}
@@ -35,7 +44,7 @@
 {% if x is none %}<td class="imp muted-cell" data-v="0">–</td>
 {% else %}
 <td class="imp" data-v="{{ '%.4f'|format(x) }}"
-    data-tip="{{ label }}: team's {{ kind }}s share is {{ pts(x)|replace('+', '') }} {{ 'higher' if x > 0 else 'lower' }} with him on the floor{{ ' · small sample' if small }}">
+    data-tip="{{ label }}: team's {{ kind }}s share is {{ pts(x)|replace('+', '') }} {{ 'higher' if x > 0 else 'lower' }} with the player on the floor{{ ' · small sample' if small }}">
   <div class="imp-wrap"><div class="imp-track">
     <span class="imp-bar imp-{{ kind }} {{ 'up' if x > 0 else 'down' }}" style="width: {{ [x|abs * 100 / IMPACT_SCALE * 50, 50]|min|round(1) }}%"></span>
   </div>
@@ -44,17 +53,17 @@
 {% endif %}
 {%- endmacro %}
 
-{# One column for the swing: bar grows right (team's 2s colour) when the team takes more 2s with him on the
+{# One column for the swing: bar grows right (team's 2s colour) when the team takes more 2s with the player on the
    floor, left (3s colour) when it takes more 3s. Label names the direction: "+7.6% 2s" / "+4.5% 3s".
    Sorts by the signed value (2s positive). #}
 {% macro pct_cell(x, kind, label, small) -%}
-{# Change in a shooting % (on minus off): bar right = better with him on the floor, left = worse. #}
+{# Change in a shooting % (on minus off): bar right = better with the player on the floor, left = worse. #}
 {% if x is none %}<td class="imp muted-cell q-start" data-v="0">–</td>
 {% else %}
 {% set dir = 'up' if x > 0 else 'down' %}
 {% set w = [x|abs * 100 / PCT_SCALE * 50, 50]|min %}
 <td class="imp q-start" data-v="{{ '%.4f'|format(x) }}"
-    data-tip="{{ label }}: {{ pts(x|abs)|replace('+', '') }} {{ 'better' if x > 0 else 'worse' }} with him on the floor{{ ' · small sample' if small }}">
+    data-tip="{{ label }}: {{ pts(x|abs)|replace('+', '') }} {{ 'better' if x > 0 else 'worse' }} with the player on the floor{{ ' · small sample' if small }}">
   <div class="swing-track pct-track"><div class="swing-axis">
   {% if round(x * 100, 1) == 0 %}
     <span class="swing-zero">0.0%</span>
@@ -76,7 +85,7 @@
 {% set dir = 'down' if x > 0 else 'up' %}
 {% set w = [x|abs * 100 / (SWING_SCALE if big else IMPACT_SCALE) * 50, 50]|min %}
 <td class="imp q-start" data-v="{{ '%.4f'|format(x) }}"
-    data-tip="{{ label }}: team's {{ kind }}s share is {{ pts(x|abs)|replace('+', '') }} higher with him on the floor{{ ' · small sample' if small }}">
+    data-tip="{{ label }}: team's {{ kind }}s share is {{ pts(x|abs)|replace('+', '') }} higher with the player on the floor{{ ' · small sample' if small }}">
   <div class="swing-track {{ 'swing-big' if big else 'swing-mid' }}"><div class="swing-axis">
   {% if round(x * 100, 1) == 0 %}
     <span class="swing-zero">0.0%</span>

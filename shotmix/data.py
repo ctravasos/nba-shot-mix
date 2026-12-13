@@ -15,17 +15,14 @@ import numpy as np
 import pandas as pd
 import requests
 
-from .config import N_SEASONS, latest_possible_season
+import pyarrow.parquet as pq
 
-ROOT = Path(__file__).resolve().parent.parent
-RAW = ROOT / "data" / "raw"
-PROCESSED = ROOT / "data" / "processed"
+from .config import N_SEASONS
+from .leagues import LEAGUES, NBA, ROOT, League
 
-RELEASES = "https://github.com/sportsdataverse/sportsdataverse-data/releases/download"
-SOURCES = {
-    "play_by_play": f"{RELEASES}/espn_nba_pbp/play_by_play_{{season}}.parquet",
-    "player_box": f"{RELEASES}/espn_nba_player_boxscores/player_box_{{season}}.parquet",
-}
+# NBA folders (kept for code that only needs the NBA, e.g. stats defaults)
+RAW = NBA.raw
+PROCESSED = NBA.processed
 REGULAR_SEASON = 2
 
 PBP_COLS = ["game_id", "season_type", "sequence_number", "period_number", "type_text", "shooting_play",
@@ -60,15 +57,15 @@ def shot_value(shots: pd.DataFrame) -> pd.Series:
     return known.fillna(guess).astype(int)
 
 
-def download(season: int, force: bool = False) -> bool:
+def download(season: int, force: bool = False, league: League = NBA) -> bool:
     """Fetch a season's files. False if ESPN hasn't published that season yet (404)."""
-    RAW.mkdir(parents=True, exist_ok=True)
-    for kind, url in SOURCES.items():
-        dest = RAW / f"{kind}_{season}.parquet"
+    league.raw.mkdir(parents=True, exist_ok=True)
+    for kind in ("play_by_play", "player_box"):
+        dest = league.raw / f"{kind}_{season}.parquet"
         if dest.exists() and not force:
             continue
-        print(f"  downloading {dest.name} ...")
-        resp = requests.get(url.format(season=season), timeout=300)
+        print(f"  downloading {league.key} {dest.name} ...")
+        resp = requests.get(league.source(kind, season), timeout=300)
         if resp.status_code == 404:
             return False
         resp.raise_for_status()
@@ -76,19 +73,19 @@ def download(season: int, force: bool = False) -> bool:
     return True
 
 
-def has_regular_season(season: int) -> bool:
+def has_regular_season(season: int, league: League = NBA) -> bool:
     """True once the season's play-by-play has regular-season games (not just preseason)."""
-    path = RAW / f"play_by_play_{season}.parquet"
+    path = league.raw / f"play_by_play_{season}.parquet"
     if not path.exists():
         return False
     return bool((pd.read_parquet(path, columns=["season_type"]).season_type == REGULAR_SEASON).any())
 
 
-def current_season() -> int:
-    """Newest season with regular-season games. In October (before opening night) that is still
-    last season; the new one takes over automatically once its first games are in the data."""
-    season = latest_possible_season()
-    if download(season, force=True) and has_regular_season(season):
+def current_season(league: League = NBA) -> int:
+    """Newest season with regular-season games. Before opening night that is still last season;
+    the new one takes over automatically once its first games are in the data."""
+    season = league.latest_possible_season()
+    if download(season, force=True, league=league) and has_regular_season(season, league):
         return season
     return season - 1
 
@@ -97,9 +94,10 @@ def site_seasons(current: int) -> list[int]:
     return list(range(current - N_SEASONS + 1, current + 1))
 
 
-def prune(keep: list[int]) -> None:
-    """Delete raw and processed files for seasons outside the kept window."""
-    for folder in (RAW, PROCESSED):
+def prune(keep: list[int], league: League = NBA) -> None:
+    """Delete raw and processed files for seasons outside the kept window (this league only:
+    glob is not recursive, so the NBA's folders don't touch data/*/wnba/)."""
+    for folder in (league.raw, league.processed):
         for f in folder.glob("*_*.parquet") if folder.exists() else []:
             year = f.stem.rsplit("_", 1)[-1]
             if year.isdigit() and int(year) not in keep:
@@ -111,15 +109,21 @@ def _id(x) -> int:
     return -1 if x != x else int(x)  # NaN -> -1
 
 
-def extract_season(season: int) -> None:
+def extract_season(season: int, league: League = NBA) -> None:
     """Write per-game tables so any window of games can be summed later:
       onoff_games_{season}: team + player + game -> on-court seconds and the team's 2s/3s with him on
       team_games_{season}:  team + game (+ date) -> the team's 2s/3s
       own_games_{season}:   team + player + game -> his own FGA / 3PA / FGM / 3PM
     plus players_{season} (name, position) and teams_{season} (names, colours, logos)."""
-    pbp = pd.read_parquet(RAW / f"play_by_play_{season}.parquet", columns=PBP_COLS)
+    raw, out = league.raw, league.processed
+    pbp_path = raw / f"play_by_play_{season}.parquet"
+    have = set(pq.read_schema(pbp_path).names)  # older WNBA files have no points_attempted column
+    pbp = pd.read_parquet(pbp_path, columns=[c for c in PBP_COLS if c in have])
+    for c in PBP_COLS:
+        if c not in pbp:
+            pbp[c] = np.nan
     pbp = pbp[pbp.season_type == REGULAR_SEASON].copy()
-    box = pd.read_parquet(RAW / f"player_box_{season}.parquet")
+    box = pd.read_parquet(raw / f"player_box_{season}.parquet")
     # All-Star / Rising Stars games are tagged regular season: keep only games between two teams that
     # play a real schedule (NBA teams appear in 10+ games by mid-November; All-Star sides in 1-3)
     team_games = pd.concat([pbp.drop_duplicates("game_id")[c] for c in ("home_team_id", "away_team_id")]).value_counts()
@@ -162,7 +166,7 @@ def extract_season(season: int) -> None:
         if lo == 0 or keys[lo - 1][0] != gid:
             prev_end = {}
         g_teams = {int(pbp.home_team_id.iat[lo]), int(pbp.away_team_id.iat[lo])}
-        period_len = 720.0 if period <= 4 else 300.0
+        period_len = league.quarter_secs if period <= 4 else 300.0
 
         # 1. Who starts the period
         first: dict[int, str] = {}
@@ -241,20 +245,20 @@ def extract_season(season: int) -> None:
         shots = on_shots.get((t, a, g), np.zeros(4))
         rows.append({"team_id": t, "player_id": a, "game_id": int(g), "secs": sec,
                      "fga2": int(shots[0]), "fga3": int(shots[1]), "fgm2": int(shots[2]), "fgm3": int(shots[3])})
-    PROCESSED.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows).to_parquet(PROCESSED / f"onoff_games_{season}.parquet", index=False)
+    out.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_parquet(out / f"onoff_games_{season}.parquet", index=False)
 
     # Lineup-level tables for the player-combination tool and "team without X" (lineups as id lists)
     pd.DataFrame(shot_rows, columns=["team_id", "game_id", "value", "made", "five"]).assign(
         five=lambda d: d.five.map(list), game_id=lambda d: d.game_id.astype(int)
-    ).to_parquet(PROCESSED / f"shots_{season}.parquet", index=False)
+    ).to_parquet(out / f"shots_{season}.parquet", index=False)
     pd.DataFrame(stint_rows, columns=["team_id", "game_id", "secs", "five"]).assign(
         five=lambda d: d.five.map(list), game_id=lambda d: d.game_id.astype(int)
-    ).to_parquet(PROCESSED / f"stints_{season}.parquet", index=False)
+    ).to_parquet(out / f"stints_{season}.parquet", index=False)
 
     pd.DataFrame([{"team_id": t, "game_id": int(g), "game_date": game_date[g], "fga2": int(v[0]),
                    "fga3": int(v[1]), "fgm2": int(v[2]), "fgm3": int(v[3])} for (t, g), v in team_shots.items()]
-                 ).to_parquet(PROCESSED / f"team_games_{season}.parquet", index=False)
+                 ).to_parquet(out / f"team_games_{season}.parquet", index=False)
 
     # Player info: latest game wins (name / headshot); the player's own shooting by team
     box = box.sort_values("game_date")
@@ -262,28 +266,30 @@ def extract_season(season: int) -> None:
     box["fga_own"], box["fg3a_own"] = num("field_goals_attempted"), num("three_point_field_goals_attempted")
     box["fgm_own"], box["fg3m_own"] = num("field_goals_made"), num("three_point_field_goals_made")
     own = box[["team_id", "athlete_id", "game_id", "fga_own", "fg3a_own", "fgm_own", "fg3m_own"]]
-    own.rename(columns={"athlete_id": "player_id"}).to_parquet(PROCESSED / f"own_games_{season}.parquet", index=False)
+    own.rename(columns={"athlete_id": "player_id"}).to_parquet(out / f"own_games_{season}.parquet", index=False)
     players = box.drop_duplicates("athlete_id", keep="last")[["athlete_id", "athlete_display_name", "athlete_short_name",
                                                               "athlete_position_abbreviation", "athlete_headshot_href"]]
     players = players.rename(columns={
         "athlete_id": "player_id", "athlete_display_name": "name", "athlete_short_name": "short",
         "athlete_position_abbreviation": "pos", "athlete_headshot_href": "headshot"})
-    players.to_parquet(PROCESSED / f"players_{season}.parquet", index=False)
+    players.to_parquet(out / f"players_{season}.parquet", index=False)
 
     teams = box.drop_duplicates("team_id", keep="last")[["team_id", "team_abbreviation", "team_display_name",
                                                          "team_color", "team_alternate_color", "team_logo"]]
-    teams.to_parquet(PROCESSED / f"teams_{season}.parquet", index=False)
-    print(f"  {season}: {len(team_games and set().union(*team_games.values()))} games, {total_shots} FGA, "
+    teams.to_parquet(out / f"teams_{season}.parquet", index=False)
+    print(f"  {league.key} {season}: {len(team_games and set().union(*team_games.values()))} games, {total_shots} FGA, "
           f"{bad_lineup_shots / max(total_shots, 1):.2%} of shots with an unresolved lineup")
 
 
 def update(all_seasons: bool = False, force: bool = False) -> None:
-    current = current_season()
-    keep = site_seasons(current)
-    print(f"  current season {current - 1}-{str(current)[-2:]}; keeping {keep[0]}-{keep[-1]}")
-    prune(keep)
-    seasons = keep if all_seasons else [current]
-    for season in seasons:
-        # Current season changes daily; past seasons only need downloading once
-        if download(season, force=force or season == current):
-            extract_season(season)
+    for league in LEAGUES.values():
+        current = current_season(league)
+        keep = site_seasons(current)
+        print(f"  {league.name}: current season {league.season_label(current)}; keeping "
+              f"{league.season_label(keep[0])} to {league.season_label(keep[-1])}")
+        prune(keep, league)
+        seasons = keep if all_seasons else [current]
+        for season in seasons:
+            # Current season changes daily (in season); past seasons only need downloading once
+            if download(season, force=force or season == current, league=league):
+                extract_season(season, league)

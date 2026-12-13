@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% from "_macros.html" import mix_bar_inline %}
+{% from "_macros.html" import mix_bar_inline, league_picker %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1>Today</h1>
-    <div class="sub">{{ season_label(CURRENT_SEASON) }} · tap a game for both teams' 2s | 3s split, who's out, and what each team looks like without them</div>
+    <h1>Today · {{ LEAGUES[lg].name }}</h1>
+    <div class="sub">{{ label(CURRENT[lg], lg) }} · tap a game for both teams' 2s | 3s split, who's out, and what each team looks like without them</div>
   </div>
 </div>
 
+<div class="filters">{{ league_picker('', lg) }}</div>
 {% for d in days %}
 <section class="day" data-date="{{ d.date }}" {{ '' if d.is_build_day else 'hidden' }}>
   <h2 class="day-label">{{ d.label }}</h2>

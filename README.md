@@ -1,8 +1,8 @@
-# NBA Shot Mix
+# Shot Mix (NBA + WNBA)
 
 **Live site: [ctravasos.github.io/nba-shot-mix](https://ctravasos.github.io/nba-shot-mix/)**
 
-A static site showing every NBA team's mix of 2s and 3s (share of field-goal attempts and of makes) and
+A static site showing every NBA and WNBA team's mix of 2s and 3s (share of field-goal attempts and of makes) and
 how each player changes it: the team's mix with him on the floor, without him, and the difference.
 The five most recent seasons, rebuilt automatically every morning from fresh play-by-play. A new season
 takes over automatically once its first games are played, and the oldest one drops off.
@@ -40,6 +40,7 @@ static site, vanilla JS/CSS, deployed with GitHub Actions to GitHub Pages on a d
 | [`shotmix/data.py`](shotmix/data.py) | downloads play-by-play, rebuilds lineups, counts 2s/3s on and off for every player |
 | [`shotmix/stats.py`](shotmix/stats.py) | team tables, on/off splits, impact, leaders |
 | [`shotmix/build.py`](shotmix/build.py) | renders `templates/` into `site/` |
+| [`shotmix/leagues.py`](shotmix/leagues.py) | what differs between the NBA and WNBA (sources, quarter length, season labels, URLs) |
 | [`shotmix/today.py`](shotmix/today.py) | ESPN scoreboard + injury reports for the Today page |
 | [`shotmix/colors.py`](shotmix/colors.py) | official team colour palettes |
 | [`shotmix/config.py`](shotmix/config.py) | seasons, minute and sample-size thresholds |
@@ -50,7 +51,7 @@ static site, vanilla JS/CSS, deployed with GitHub Actions to GitHub Pages on a d
 
 ```bash
 pip install -r requirements.txt
-python run.py update --all   # first run: downloads 5 seasons of play-by-play (~100 MB)
+python run.py update --all   # first run: downloads 5 NBA + 5 WNBA seasons of play-by-play (~150 MB)
 python run.py build          # renders the static site into site/
 python run.py serve          # preview at http://localhost:8000
 ```
