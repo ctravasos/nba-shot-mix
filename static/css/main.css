@@ -258,3 +258,9 @@ table[data-table="players"] .swing-col { width: 20%; }
 /* FG% tab: total FG% in white; 2P% / 3P% keep the team's 2s / 3s colours */
 .imp-w { background: #E8EAED; }
 .out-label.kw { color: #E8EAED; }
+
+/* Trades */
+.trade-tag { display: inline-block; font-size: var(--fs-xs); font-weight: 700; padding: 0 5px; border-radius: 3px; margin-left: 4px; white-space: nowrap; }
+.trade-tag.out { color: #f0a070; background: rgba(240,160,112,.12); }
+.trade-tag.in { color: #7fd38f; background: rgba(127,211,143,.12); }
+.group-row td { background: #262C35; color: var(--text-secondary); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 4px 8px; }

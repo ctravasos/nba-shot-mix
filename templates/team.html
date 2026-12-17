@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import season_picker, window_picker, league_picker, mix_bar, swing_cell, pct_cell %}
+{% from "_macros.html" import season_picker, window_picker, league_picker, mix_bar, swing_cell, pct_cell, trade_tag %}
 {% block content %}
 <div class="team-page" style="--team-c: {{ t.color or 'var(--surface)' }}; {{ colors_style(t.colors) }}">
 <div class="page-header">
@@ -70,9 +70,10 @@
   </thead>
   <tbody>
   {% for p in t.players %}
+    {% if not p.current and (loop.first or loop.previtem.current) %}<tr class="group-row"><td class="sticky-col">Traded away this season</td><td colspan="12"></td></tr>{% endif %}
     {% set x = p['imp_' ~ basis] %}
     <tr class="{{ 'faded' if p.small }}">
-      <td class="sticky-col player-cell"><a href="{{ url('players/', season, window, lg) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }}</span></td>
+      <td class="sticky-col player-cell"><a href="{{ url('players/', season, window, lg) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }} {{ trade_tag(p) }}</span></td>
       <td>{{ p.gp }}</td>
       <td>{{ '%.1f'|format(p.mpg) }}</td>
       <td class="mix-col q-start" data-v="{{ p.on[basis ~ '2'] }}">{{ mix_bar(p.on[basis ~ '2'], p.name ~ ' on floor') }}</td>
@@ -110,8 +111,9 @@
   </thead>
   <tbody>
   {% for p in t.players %}
+    {% if not p.current and (loop.first or loop.previtem.current) %}<tr class="group-row"><td class="sticky-col">Traded away this season</td><td colspan="12"></td></tr>{% endif %}
     <tr class="{{ 'faded' if p.small }}">
-      <td class="sticky-col player-cell"><a href="{{ url('players/', season, window, lg) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }}</span></td>
+      <td class="sticky-col player-cell"><a href="{{ url('players/', season, window, lg) }}#p{{ p.id }}">{{ p.name }}</a><span class="muted">{{ p.pos }} {{ trade_tag(p) }}</span></td>
       <td>{{ p.gp }}</td>
       <td>{{ '%.1f'|format(p.mpg) }}</td>
       {% for k, onk, kind in (('fg', 'fg_pct', 'w'), ('p2', 'p2', '2'), ('p3', 'p3', '3')) %}
@@ -125,7 +127,7 @@
 </div>
 <p class="hint notes"><b>FG%</b> tab: the team's shooting with the player on the floor vs off. Bars to the right = the team shoots better with the player out there, left = worse
   (full width = ±{{ PCT_SCALE }}%). These move a lot on small samples.</p>
-<p class="hint notes">Players with at least {{ min_team }} minutes for this team. Traded players show only their time with this team.
+<p class="hint notes">Players with at least {{ min_team }} minutes for this team (players acquired mid-season show from their first game). Traded players count only their time with this team: <b>from NO</b> = acquired from New Orleans, <b>→ BKN</b> = traded to Brooklyn (listed at the bottom).
   Bars: team primary colour = 2s, secondary = 3s.</p>
 
 <h2 id="combine">Combine players</h2>
@@ -138,7 +140,7 @@
     <div class="combo-list">
       {% for p in t.players %}
       <div class="combo-player" data-pid="{{ p.id }}" data-search="{{ p.name|lower }}">
-        <span class="combo-name">{{ p.name }} <span class="muted">{{ p.pos }} · {{ '%.1f'|format(p.mpg) }} MPG</span></span>
+        <span class="combo-name">{{ p.name }} <span class="muted">{{ p.pos }} · {{ '%.1f'|format(p.mpg) }} MPG{% if p.to %} · → {{ p.to }}{% elif p.from %} · from {{ p.from }}{% endif %}</span></span>
         <span class="combo-seg">
           <button type="button" data-state="on">On</button><button type="button" data-state="any" class="active">Any</button><button type="button" data-state="off">Off</button>
         </span>

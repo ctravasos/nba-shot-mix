@@ -63,6 +63,31 @@ def load(season: int, window: int | None = None, lg: str = "nba"):
     return onoff, totals, players, teams
 
 
+@functools.cache
+def moves(season: int, lg: str = "nba") -> dict:
+    """Trades within a season, from the games themselves (a player's games count for the team he
+    suited up for that night). -> {(team_id, player_id): {"from": abbr|None, "to": abbr|None,
+    "current": bool}}. "to" = the team he played for next (traded away), "from" = the team before.
+    current = this is the team of his latest game of the season."""
+    on_g, team_g, _, _, teams = _raw(season, lg)
+    abbr = teams.set_index("team_id").abbr.to_dict()
+    g = on_g[["team_id", "player_id", "game_id"]].merge(team_g[["team_id", "game_id", "game_date"]],
+                                                        on=["team_id", "game_id"])
+    stints = (g.groupby(["player_id", "team_id"]).game_date.agg(["min", "max"]).reset_index()
+              .sort_values(["player_id", "min"]))
+    out = {}
+    for pid, grp in stints.groupby("player_id"):
+        tids = list(grp.team_id)
+        last_tid = grp.loc[grp["max"].idxmax(), "team_id"]
+        for i, tid in enumerate(tids):
+            out[(int(tid), int(pid))] = {
+                "from": abbr.get(tids[i - 1]) if i > 0 else None,
+                "to": abbr.get(tids[i + 1]) if i + 1 < len(tids) else None,
+                "current": tid == last_tid,
+            }
+    return out
+
+
 def scale(season: int, window: int | None, lg: str = "nba") -> float:
     """Share of a full season's games a window covers: thresholds shrink with it."""
     if not window:
@@ -138,6 +163,7 @@ def player_rows(season: int, window: int | None = None, lg: str = "nba") -> list
     team_tot = totals.set_index("team_id")
     info = players.set_index(["team_id", "player_id"])
     team_by_id = {int(t.team_id): _team_info(t, lg) for t in teams.itertuples()}
+    mv = moves(season, lg)
     rows = []
     for r in onoff.itertuples():
         if r.team_id not in team_tot.index or (r.team_id, r.player_id) not in info.index:
@@ -153,6 +179,7 @@ def player_rows(season: int, window: int | None = None, lg: str = "nba") -> list
             "own_fga": int(p.fga_own), "own_fga2": share(own2a, p.fg3a_own),
             "own": {"fga": (int(own2a), int(p.fg3a_own)), "fgm": (int(p.fgm_own - p.fg3m_own), int(p.fg3m_own))},
             **_impact(r, team, small_fga),
+            **{k: v for k, v in mv.get((int(r.team_id), int(r.player_id)), {"from": None, "to": None, "current": True}).items()},
         })
     return rows
 
@@ -162,8 +189,11 @@ def team_page(season: int, abbr: str, window: int | None = None, lg: str = "nba"
     if team is None:
         return None
     min_min = MIN_MINUTES_TEAM * scale(season, window, lg)
-    rows = [r for r in player_rows(season, window, lg) if r["team"]["abbr"] == abbr and r["min"] >= min_min]
-    rows.sort(key=lambda r: -r["mpg"])
+    # New arrivals (traded in) show even before they reach the minute minimum; players traded away
+    # are listed after the current roster
+    rows = [r for r in player_rows(season, window, lg) if r["team"]["abbr"] == abbr
+            and (r["min"] >= min_min or (r["from"] and r["current"]))]
+    rows.sort(key=lambda r: (not r["current"], -r["mpg"]))
     return {**team, "players": rows}
 
 

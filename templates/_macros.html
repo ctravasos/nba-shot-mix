@@ -97,3 +97,9 @@
 </td>
 {% endif %}
 {%- endmacro %}
+
+{# Trade tag next to a player's name: "Traded to BKN" (left this team) / "From NO" (joined mid-season) #}
+{% macro trade_tag(p) -%}
+{% if p.to %}<span class="trade-tag out" title="Traded to {{ p.to }} this season; numbers count only time with this team">→ {{ p.to }}</span>
+{% elif p.from %}<span class="trade-tag in" title="Acquired from {{ p.from }} this season; numbers start with the first game here">from {{ p.from }}</span>{% endif %}
+{%- endmacro %}

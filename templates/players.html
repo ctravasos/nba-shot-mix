@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import season_picker, window_picker, league_picker, swing_cell %}
+{% from "_macros.html" import season_picker, window_picker, league_picker, swing_cell, trade_tag %}
 {% block main_class %}wide{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -53,7 +53,7 @@
   <tbody>
   {% for p in players %}
     <tr id="p{{ p.id }}" data-mpg="{{ '%.1f'|format(p.mpg) }}" class="{{ 'faded' if p.small }}" style="{{ colors_style(p.team.colors) }}">
-      <td class="sticky-col">{{ p.name }}</td>
+      <td class="sticky-col">{{ p.name }} {{ trade_tag(p) }}</td>
       <td><a href="{{ url('teams/' ~ p.team.abbr ~ '/', season, window, lg) }}">{{ p.team.abbr }}</a></td>
       <td>{{ p.gp }}</td>
       <td>{{ '%.1f'|format(p.mpg) }}</td>
@@ -70,5 +70,5 @@
   </tbody>
 </table>
 </div>
-<p class="hint notes">Player-team stints with {{ min_league }}+ minutes. Faded rows have under {{ small_fga }} team FGA on or off the floor (noisy).</p>
+<p class="hint notes">Traded players get one row per team, each counting only games with that team (<b>→ BKN</b> = later traded to Brooklyn, <b>from NO</b> = acquired from New Orleans). Player-team stints with {{ min_league }}+ minutes. Faded rows have under {{ small_fga }} team FGA on or off the floor (noisy).</p>
 {% endblock %}
